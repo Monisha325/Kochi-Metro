@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Train Network Map - Kochi Metro System</title>
+    <style>
+        /* (CSS remains mostly the same, just updating some colors to be more metro-appropriate) */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f8fafc;
+            padding: 20px;
+            color: #1f2937;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 20px;
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+            color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .toggle-section {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .toggle-btn {
+            background-color: #3b82f6;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1.1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin: 0 10px;
+        }
+
+        .toggle-btn:hover {
+            background-color: #2563eb;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .toggle-btn:active {
+            transform: translateY(0);
+        }
+
+        .analytics-btn {
+            background-color: #8b5cf6;
+        }
+
+        .analytics-btn:hover {
+            background-color: #7c3aed;
+        }
+
+        .train-network {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            padding: 24px;
+            margin-bottom: 24px;
+            display: none; /* Initially hidden */
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .map-container {
+            width: 100%;
+            height: 500px;
+            position: relative;
+            overflow: hidden;
+            border-radius: 8px;
+            background-color: #f1f5f9;
+            margin-bottom: 24px;
+        }
+
+        .legend {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+            margin-top: 24px;
+        }
+
+        .legend-section h3 {
+            margin-bottom: 12px;
+            color: #374151;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .color-swatch {
+            width: 24px;
+            height: 8px;
+            border-radius: 4px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            background-color: #e5e7eb;
+            border-radius: 16px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .info-list {
+            list-style-type: none;
+        }
+
+        .info-list li {
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #6b7280;
+        }
+
+        .info-list li:before {
+            content: "•";
+            color: #3b82f6;
+            font-weight: bold;
+            display: inline-block;
+            width: 1em;
+            margin-left: -1em;
+        }
+
+        .table-container {
+            background-color: #f9fafb;
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 24px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        th {
+            background-color: #f3f4f6;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        tr:hover {
+            background-color: #f9fafb;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-top: 24px;
+        }
+
+        .stat-card {
+            padding: 16px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-card h4 {
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .stat-card p {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .stat-card .subtext {
+            font-size: 12px;
+            font-weight: normal;
+        }
+
+        .blue-card {
+            background-color: #dbeafe;
+            color: #1e40af;
+        }
+
+        .green-card {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+
+        .orange-card {
+            background-color: #ffedd5;
+            color: #9a3412;
+        }
+
+        .purple-card {
+            background-color: #f3e8ff;
+            color: #6b21a8;
+        }
+
+        .station {
+            position: absolute;
+            transform: translate(-50%, -50%);
+        }
+
+        .station-circle {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background-color: white;
+            border: 4px solid #1f2937;
+            position: relative;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .station-start .station-circle {
+            border-color: #dc2626;
+        }
+
+        .station-inner {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background-color: #1f2937;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .station-start .station-inner {
+            background-color: #dc2626;
+        }
+
+        .station-center {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: white;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .station-label {
+            position: absolute;
+            top: -40px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-weight: 700;
+            font-size: 16px;
+            color: #1f2937;
+            white-space: nowrap;
+            text-shadow: 0 0 3px white, 0 0 3px white, 0 0 3px white;
+        }
+
+        .station-cost {
+            position: absolute;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #059669;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 11px;
+            font-size: 14px;
+            font-weight: 700;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .track {
+            position: absolute;
+            height: 10px;
+            border-radius: 5px;
+            transform-origin: 0 0;
+        }
+
+        .track-label {
+            position: absolute;
+            background-color: white;
+            border: 3px solid;
+            border-radius: 16px;
+            padding: 4px 12px;
+            font-size: 14px;
+            font-weight: 700;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.25);
+        }
+
+        /* Schedule Results Styles */
+        .schedule-results {
+            display: none;
+            margin-top: 24px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .schedule-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .schedule-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .schedule-card {
+            padding: 16px;
+            border-radius: 8px;
+            text-align: center;
+            background-color: #f8fafc;
+            border-left: 4px solid #3b82f6;
+        }
+
+        .schedule-card h3 {
+            font-size: 16px;
+            margin-bottom: 8px;
+            color: #374151;
+        }
+
+        .schedule-card p {
+            font-size: 24px;
+            font-weight: 700;
+            color: #1f2937;
+        }
+
+        .schedule-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16px;
+        }
+
+        .schedule-table th {
+            background-color: #3b82f6;
+            color: white;
+            padding: 12px;
+            text-align: center;
+        }
+
+        .schedule-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #e5e7eb;
+            text-align: center;
+        }
+
+        .schedule-table tr:nth-child(even) {
+            background-color: #f9fafb;
+        }
+
+        .status-optimal {
+            background-color: #d1fae5;
+            color: #065f46;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+
+        .status-alternative {
+            background-color: #fef3c7;
+            color: #92400e;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+
+        .status-failed {
+            background-color: #fee2e2;
+            color: #dc2626;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+
+        .priority-high {
+            background-color: #dc2626;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 50%;
+            font-weight: 600;
+            width: 24px;
+            height: 24px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .priority-medium {
+            background-color: #f59e0b;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 50%;
+            font-weight: 600;
+            width: 24px;
+            height: 24px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .priority-low {
+            background-color: #10b981;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 50%;
+            font-weight: 600;
+            width: 24px;
+            height: 24px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* File Upload Styles */
+        .upload-section {
+            display: block;
+            text-align: center;
+            margin: 20px 0;
+            padding: 20px;
+            background-color: #f8fafc;
+            border-radius: 8px;
+            border: 2px dashed #cbd5e1;
+        }
+
+        .upload-btn {
+            background-color: #10b981;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1.1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin: 10px 0;
+        }
+
+        .upload-btn:hover {
+            background-color: #059669;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .file-info {
+            margin-top: 15px;
+            padding: 10px;
+            background-color: #e0f2fe;
+            border-radius: 5px;
+            display: none;
+        }
+
+        .file-info h4 {
+            margin-bottom: 5px;
+            color: #0369a1;
+        }
+
+        .file-info p {
+            margin: 3px 0;
+            color: #0c4a6e;
+        }
+
+        .data-section {
+            display: none;
+            margin-top: 24px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @media (max-width: 768px) {
+            .legend {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats {
+                grid-template-columns: 1fr;
+            }
+            
+            .map-container {
+                height: 400px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .schedule-summary {
+                grid-template-columns: 1fr;
+            }
+            
+            .schedule-table {
+                font-size: 12px;
+            }
+            
+            .schedule-table th, .schedule-table td {
+                padding: 8px 6px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Kochi Metro Rail Management System</h1>
+            <p>Energy-Efficient Metro Network with Electricity Consumption Tracking</p>
+        </div>
+        
+        <div class="toggle-section">
+            <button class="toggle-btn" id="toggleBtn" style="display: none;">Hide Metro Network Map</button>
+            <button class="toggle-btn" id="optimizeBtn" style="display: none;">Show Optimized Schedule</button>
+            <button class="toggle-btn analytics-btn" id="analyticsBtn" style="display: none;">Performance Analytics</button>
+        </div>
+        
+        <div class="upload-section" id="uploadSection">
+            <h3>Upload Schedule File</h3>
+            <p>Select a file to upload and process schedule data</p>
+            <button class="upload-btn" id="uploadBtn">Choose File</button>
+            <input type="file" id="fileInput" class="file-input" accept=".txt,.csv,.json">
+            <div class="file-info" id="fileInfo">
+                <h4>File Information</h4>
+                <p id="fileName">No file selected</p>
+                <p id="fileSize">Size: 0 KB</p>
+                <p id="fileType">Type: Unknown</p>
+            </div>
+        </div>
+        
+        <div class="train-network" id="trainNetwork">
+            <h2>Metro Network Map</h2>
+            
+            <div class="map-container" id="network-map">
+                <!-- SVG content will be generated by JavaScript -->
+            </div>
+            
+            <div class="data-section" id="dataSection">
+                <div class="legend">
+                    <div class="legend-section">
+                        <h3>Track Types</h3>
+                        <div class="legend-item">
+                            <div class="color-swatch" style="background-color: #15803D"></div>
+                            <span>Line 1 (Shorter Routes)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="color-swatch" style="background-color: #DC2626"></div>
+                            <span>Line 2 (Longer Routes)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="color-swatch" style="background-color: #7C2D12"></div>
+                            <span>Aluva - Palarivattom Line</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="color-swatch" style="background-color: #EA580C"></div>
+                            <span>Palarivattom - Maharaja's Line</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="color-swatch" style="background-color: #1D4ED8"></div>
+                            <span>Depot to Aluva</span>
+                        </div>
+                    </div>
+                    
+                    <div class="legend-section">
+                        <h3>Station Energy Consumption</h3>
+                        <div style="display: grid; grid-template-columns: 1fr auto; gap: 8px; font-size: 14px;">
+                            <span>Depot:</span>
+                            <span class="badge">10 kWh</span>
+                            <span>Aluva:</span>
+                            <span class="badge">10 kWh</span>
+                            <span>Palarivattom:</span>
+                            <span class="badge">20 kWh</span>
+                            <span>Maharaja's:</span>
+                            <span class="badge">30 kWh</span>
+                            <span>Edapally:</span>
+                            <span class="badge">5 kWh</span>
+                            <span>Vyttila:</span>
+                            <span class="badge">15 kWh</span>
+                        </div>
+                    </div>
+                    
+                    <div class="legend-section">
+                        <h3>Network Info</h3>
+                        <ul class="info-list">
+                            <li>Two main lines from Aluva Station</li>
+                            <li>Multiple route options between stations</li>
+                            <li>Energy consumption shown per track segment</li>
+                            <li>Distance in kilometers (km)</li>
+                            <li>Energy consumption in kilowatt-hours (kWh)</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="table-container">
+                    <h2>All Possible Routes</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Route</th>
+                                <th>Line Combination</th>
+                                <th>Total Distance</th>
+                                <th>Total Energy</th>
+                                <th>Segments</th>
+                            </tr>
+                        </thead>
+                        <tbody id="paths-table">
+                            <!-- Table rows will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="stats">
+                    <div class="stat-card blue-card">
+                        <h4>Total Routes</h4>
+                        <p>8</p>
+                    </div>
+                    <div class="stat-card green-card">
+                        <h4>Most Efficient</h4>
+                        <p>35 kWh (14km)</p>
+                        <span class="subtext">Depot → Aluva → Palarivattom → Edapally</span>
+                    </div>
+                    <div class="stat-card orange-card">
+                        <h4>Least Efficient</h4>
+                        <p>70 kWh (28km)</p>
+                        <span class="subtext">Depot → Aluva → Maharaja's → Vyttila</span>
+                    </div>
+                    <div class="stat-card purple-card">
+                        <h4>Average Energy</h4>
+                        <p>52.5 kWh</p>
+                        <span class="subtext">Across all routes</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="schedule-results" id="scheduleResults">
+                <div class="schedule-header">
+                    <h2>Optimized Metro Schedule</h2>
+                    <span id="scheduleTimestamp"></span>
+                </div>
+                
+                <div class="schedule-summary">
+                    <div class="schedule-card">
+                        <h3>Scheduled Trains</h3>
+                        <p id="scheduledCount">29</p>
+                    </div>
+                    <div class="schedule-card">
+                        <h3>Optimal Routes</h3>
+                        <p id="optimalCount">26</p>
+                    </div>
+                    <div class="schedule-card">
+                        <h3>Alternative Routes</h3>
+                        <p id="alternativeCount">2</p>
+                    </div>
+                    <div class="schedule-card">
+                        <h3>Failed Schedules</h3>
+                        <p id="failedCount">1</p>
+                    </div>
+                </div>
+                
+                <div class="table-container">
+                    <h3>Detailed Schedule</h3>
+                    <table class="schedule-table">
+                        <thead>
+                            <tr>
+                                <th>Train No</th>
+                                <th>Station</th>
+                                <th>Track</th>
+                                <th>Arrival</th>
+                                <th>End Time</th>
+                                <th>Energy</th>
+                                <th>Priority</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="schedule-table-body">
+                            <!-- Schedule rows will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Updated station data with Kochi Metro station names
+        const stations = [
+            { id: "start", name: "Depot", x: 120, y: 300, energyCost: "10 kWh" },
+            { id: "bay1", name: "Aluva", x: 350, y: 300, energyCost: "10 kWh" },
+            { id: "bay2", name: "Palarivattom", x: 550, y: 180, energyCost: "20 kWh" },
+            { id: "bay3", name: "Maharaja's", x: 550, y: 420, energyCost: "30 kWh" },
+            { id: "bay4", name: "Edapally", x: 750, y: 120, energyCost: "5 kWh" },
+            { id: "bay5", name: "Vyttila", x: 750, y: 480, energyCost: "15 kWh" },
+        ];
+
+        // Updated track data with energy consumption
+        const tracks = [
+            {
+                id: "start-bay1",
+                path: { start: { x: 120, y: 300 }, end: { x: 350, y: 300 }, curve: 0 },
+                label: "10 kWh (4km)",
+                color: "#1D4ED8",
+                labelPos: { x: 235, y: 280 }
+            },
+            {
+                id: "bay1-bay2-t1",
+                path: { start: { x: 350, y: 300 }, end: { x: 550, y: 180 }, curve: 0.3 },
+                label: "Line 1: 20 kWh",
+                color: "#15803D",
+                labelPos: { x: 400, y: 210 }
+            },
+            {
+                id: "bay1-bay2-t2", 
+                path: { start: { x: 350, y: 300 }, end: { x: 550, y: 180 }, curve: 0.7 },
+                label: "Line 2: 35 kWh",
+                color: "#DC2626",
+                labelPos: { x: 480, y: 170 }
+            },
+            {
+                id: "bay1-bay3-t1",
+                path: { start: { x: 350, y: 300 }, end: { x: 550, y: 420 }, curve: 0.3 },
+                label: "Line 1: 30 kWh",
+                color: "#15803D",
+                labelPos: { x: 400, y: 390 }
+            },
+            {
+                id: "bay1-bay3-t2",
+                path: { start: { x: 350, y: 300 }, end: { x: 550, y: 420 }, curve: 0.7 },
+                label: "Line 2: 45 kWh",
+                color: "#DC2626",
+                labelPos: { x: 480, y: 430 }
+            },
+            {
+                id: "bay2-bay4-t1",
+                path: { start: { x: 550, y: 180 }, end: { x: 750, y: 120 }, curve: 0.3 },
+                label: "Line 1: 5 kWh",
+                color: "#7C2D12", 
+                labelPos: { x: 620, y: 120 }
+            },
+            {
+                id: "bay2-bay4-t2",
+                path: { start: { x: 550, y: 180 }, end: { x: 750, y: 120 }, curve: 0.7 },
+                label: "Line 2: 5 kWh",
+                color: "#EA580C",
+                labelPos: { x: 680, y: 100 }
+            },
+            {
+                id: "bay3-bay5-t1",
+                path: { start: { x: 550, y: 420 }, end: { x: 750, y: 480 }, curve: 0.3 },
+                label: "Line 1: 15 kWh",
+                color: "#7C2D12",
+                labelPos: { x: 620, y: 480 }
+            },
+            {
+                id: "bay3-bay5-t2",
+                path: { start: { x: 550, y: 420 }, end: { x: 750, y: 480 }, curve: 0.7 },
+                label: "Line 2: 15 kWh",
+                color: "#EA580C",
+                labelPos: { x: 680, y: 500 }
+            },
+        ];
+
+        // Updated optimized schedule data with electricity metrics
+        const optimizedSchedule = [
+            { TrainNo: 4, Bay: "Maharaja's", Track: "Line1", Path: "Aluva → Maharaja's Line1", Arrival: 6, EndTime: 68, Energy: 62, Priority: 3, PathType: "OPTIMAL" },
+            { TrainNo: 11, Bay: "Palarivattom", Track: "Line1", Path: "Aluva → Palarivattom Line1", Arrival: 20, EndTime: 62, Energy: 42, Priority: 3, PathType: "OPTIMAL" },
+            { TrainNo: 16, Bay: "Aluva", Track: "Aluva", Path: "Aluva", Arrival: 30, EndTime: 40, Energy: 10, Priority: 3, PathType: "OPTIMAL" },
+            { TrainNo: 17, Bay: "Maharaja's", Track: "Line1", Path: "Aluva → Maharaja's Line1", Arrival: 32, EndTime: 94, Energy: 62, Priority: 3, PathType: "OPTIMAL" },
+            { TrainNo: 19, Bay: "Edapally", Track: "Line1", Path: "Aluva → Palarivattom Line1 → Edapally Line1", Arrival: 36, EndTime: 68, Energy: 32, Priority: 3, PathType: "OPTIMAL" },
+            { TrainNo: 20, Bay: "Aluva", Track: "Aluva", Path: "Aluva", Arrival: 38, EndTime: 48, Energy: 10, Priority: 3, PathType: "OPTIMAL" },
+            { TrainNo: 21, Bay: "Palarivattom", Track: "Line1", Path: "Aluva → Palarivattom Line1", Arrival: 40, EndTime: 82, Energy: 42, Priority: 3, PathType: "OPTIMAL" },
+            { TrainNo: 25, Bay: "Palarivattom", Track: "Line1", Path: "Aluva → Palarivattom Line1", Arrival: 48, EndTime: 90, Energy: 42, Priority: 3, PathType: "OPTIMAL" },
+            { TrainNo: 1, Bay: "Palarivattom", Track: "Line1", Path: "Aluva → Palarivattom Line1", Arrival: 0, EndTime: 42, Energy: 42, Priority: 2, PathType: "OPTIMAL" },
+            { TrainNo: 2, Bay: "Aluva", Track: "Aluva", Path: "Aluva", Arrival: 2, EndTime: 12, Energy: 10, Priority: 2, PathType: "OPTIMAL" },
+            { TrainNo: 5, Bay: "Vyttila", Track: "Line1", Path: "Aluva → Maharaja's Line1 → Vyttila Line1", Arrival: 8, EndTime: 70, Energy: 62, Priority: 2, PathType: "OPTIMAL" },
+            { TrainNo: 6, Bay: "Maharaja's", Track: "Line2", Path: "Aluva → Maharaja's Line2", Arrival: 10, EndTime: 87, Energy: 77, Priority: 2, PathType: "ALTERNATIVE" },
+            { TrainNo: 7, Bay: "Aluva", Track: "Aluva", Path: "Aluva", Arrival: 12, EndTime: 22, Energy: 10, Priority: 2, PathType: "OPTIMAL" },
+            { TrainNo: 9, Bay: "Vyttila", Track: "Line1", Path: "Aluva → Maharaja's Line1 → Vyttila Line1", Arrival: 16, EndTime: 78, Energy: 62, Priority: 2, PathType: "OPTIMAL" },
+            { TrainNo: 10, Bay: "Aluva", Track: "Aluva", Path: "Aluva", Arrival: 18, EndTime: 28, Energy: 10, Priority: 2, PathType: "OPTIMAL" },
+            { TrainNo: 14, Bay: "Vyttila", Track: "Line1", Path: "Aluva → Maharaja's Line1 → Vyttila Line1", Arrival: 26, EndTime: 88, Energy: 62, Priority: 2, PathType: "OPTIMAL" },
+            { TrainNo: 15, Bay: "Vyttila", Track: "Line1", Path: "Aluva → Maharaja's Line1 → Vyttila Line1", Arrival: 28, EndTime: 90, Energy: 62, Priority: 2, PathType: "OPTIMAL" },
+            { TrainNo: 22, Bay: "Aluva", Track: null, Path: "UNSCHEDULED", Arrival: 42, EndTime: null, Energy: null, Priority: 2, PathType: "FAILED" },
+            { TrainNo: 23, Bay: "Edapally", Track: "Line1", Path: "Aluva → Palarivattom Line1 → Edapally Line1", Arrival: 44, EndTime: 76, Energy: 32, Priority: 2, PathType: "OPTIMAL" },
+            { TrainNo: 27, Bay: "Aluva", Track: "Aluva", Path: "Aluva", Arrival: 52, EndTime: 62, Energy: 10, Priority: 2, PathType: "OPTIMAL" },
+            { TrainNo: 29, Bay: "Maharaja's", Track: "Line1", Path: "Aluva → Maharaja's Line1", Arrival: 56, EndTime: 118, Energy: 62, Priority: 2, PathType: "OPTIMAL" },
+            { TrainNo: 30, Bay: "Palarivattom", Track: "Line1", Path: "Aluva → Palarivattom Line1", Arrival: 58, EndTime: 100, Energy: 42, Priority: 2, PathType: "OPTIMAL" },
+            { TrainNo: 3, Bay: "Maharaja's", Track: "Line2", Path: "Aluva → Maharaja's Line2", Arrival: 4, EndTime: 81, Energy: 77, Priority: 1, PathType: "ALTERNATIVE" },
+            { TrainNo: 8, Bay: "Edapally", Track: "Line1", Path: "Aluva → Palarivattom Line1 → Edapally Line1", Arrival: 14, EndTime: 46, Energy: 32, Priority: 1, PathType: "OPTIMAL" },
+            { TrainNo: 12, Bay: "Maharaja's", Track: "Line1", Path: "Aluva → Maharaja's Line1", Arrival: 22, EndTime: 84, Energy: 62, Priority: 1, PathType: "OPTIMAL" },
+            { TrainNo: 13, Bay: "Maharaja's", Track: "Line1", Path: "Aluva → Maharaja's Line1", Arrival: 24, EndTime: 86, Energy: 62, Priority: 1, PathType: "OPTIMAL" },
+            { TrainNo: 18, Bay: "Palarivattom", Track: "Line1", Path: "Aluva → Palarivattom Line1", Arrival: 34, EndTime: 76, Energy: 42, Priority: 1, PathType: "OPTIMAL" },
+            { TrainNo: 24, Bay: "Maharaja's", Track: "Line1", Path: "Aluva → Maharaja's Line1", Arrival: 46, EndTime: 108, Energy: 62, Priority: 1, PathType: "OPTIMAL" },
+            { TrainNo: 26, Bay: "Edapally", Track: "Line1", Path: "Aluva → Palarivattom Line1 → Edapally Line1", Arrival: 50, EndTime: 82, Energy: 32, Priority: 1, PathType: "OPTIMAL" },
+            { TrainNo: 28, Bay: "Vyttila", Track: "Line1", Path: "Aluva → Maharaja's Line1 → Vyttila Line1", Arrival: 54, EndTime: 116, Energy: 62, Priority: 1, PathType: "OPTIMAL" }
+        ];
+
+        // Updated possible paths with energy consumption
+        const possiblePaths = [
+            {
+                id: 1,
+                route: "Depot → Aluva → Palarivattom → Edapally",
+                segments: [
+                    { from: "Depot", to: "Aluva", track: "Direct", energy: "10 kWh", distance: "4km" },
+                    { from: "Aluva", to: "Palarivattom", track: "Line 1", energy: "20 kWh", distance: "8km" },
+                    { from: "Palarivattom", to: "Edapally", track: "Line 1", energy: "5 kWh", distance: "2km" }
+                ],
+                totalEnergy: "35 kWh",
+                totalDistance: "14km"
+            },
+            {
+                id: 2,
+                route: "Depot → Aluva → Palarivattom → Edapally",
+                segments: [
+                    { from: "Depot", to: "Aluva", track: "Direct", energy: "10 kWh", distance: "4km" },
+                    { from: "Aluva", to: "Palarivattom", track: "Line 2", energy: "35 kWh", distance: "14km" },
+                    { from: "Palarivattom", to: "Edapally", track: "Line 1", energy: "5 kWh", distance: "2km" }
+                ],
+                totalEnergy: "50 kWh",
+                totalDistance: "20km"
+            },
+            {
+                id: 3,
+                route: "Depot → Aluva → Palarivattom → Edapally",
+                segments: [
+                    { from: "Depot", to: "Aluva", track: "Direct", energy: "10 kWh", distance: "4km" },
+                    { from: "Aluva", to: "Palarivattom", track: "Line 1", energy: "20 kWh", distance: "8km" },
+                    { from: "Palarivattom", to: "Edapally", track: "Line 2", energy: "5 kWh", distance: "2km" }
+                ],
+                totalEnergy: "35 kWh",
+                totalDistance: "14km"
+            },
+            {
+                id: 4,
+                route: "Depot → Aluva → Palarivattom → Edapally",
+                segments: [
+                    { from: "Depot", to: "Aluva", track: "Direct", energy: "10 kWh", distance: "4km" },
+                    { from: "Aluva", to: "Palarivattom", track: "Line 2", energy: "35 kWh", distance: "14km" },
+                    { from: "Palarivattom", to: "Edapally", track: "Line 2", energy: "5 kWh", distance: "2km" }
+                ],
+                totalEnergy: "50 kWh",
+                totalDistance: "20km"
+            },
+            {
+                id: 5,
+                route: "Depot → Aluva → Maharaja's → Vyttila",
+                segments: [
+                    { from: "Depot", to: "Aluva", track: "Direct", energy: "10 kWh", distance: "4km" },
+                    { from: "Aluva", to: "Maharaja's", track: "Line 1", energy: "30 kWh", distance: "12km" },
+                    { from: "Maharaja's", to: "Vyttila", track: "Line 1", energy: "15 kWh", distance: "6km" }
+                ],
+                totalEnergy: "55 kWh",
+                totalDistance: "22km"
+            },
+            {
+                id: 6,
+                route: "Depot → Aluva → Maharaja's → Vyttila",
+                segments: [
+                    { from: "Depot", to: "Aluva", track: "Direct", energy: "10 kWh", distance: "4km" },
+                    { from: "Aluva", to: "Maharaja's", track: "Line 2", energy: "45 kWh", distance: "18km" },
+                    { from: "Maharaja's", to: "Vyttila", track: "Line 1", energy: "15 kWh", distance: "6km" }
+                ],
+                totalEnergy: "70 kWh",
+                totalDistance: "28km"
+            },
+            {
+                id: 7,
+                route: "Depot → Aluva → Maharaja's → Vyttila",
+                segments: [
+                    { from: "Depot", to: "Aluva", track: "Direct", energy: "10 kWh", distance: "4km" },
+                    { from: "Aluva", to: "Maharaja's", track: "Line 1", energy: "30 kWh", distance: "12km" },
+                    { from: "Maharaja's", to: "Vyttila", track: "Line 2", energy: "15 kWh", distance: "6km" }
+                ],
+                totalEnergy: "55 kWh",
+                totalDistance: "22km"
+            },
+            {
+                id: 8,
+                route: "Depot → Aluva → Maharaja's → Vyttila",
+                segments: [
+                    { from: "Depot", to: "Aluva", track: "Direct", energy: "10 kWh", distance: "4km" },
+                    { from: "Aluva", to: "Maharaja's", track: "Line 2", energy: "45 kWh", distance: "18km" },
+                    { from: "Maharaja's", to: "Vyttila", track: "Line 2", energy: "15 kWh", distance: "6km" }
+                ],
+                totalEnergy: "70 kWh",
+                totalDistance: "28km"
+            }
+        ];
+
+        // DOM elements
+        const toggleBtn = document.getElementById('toggleBtn');
+        const optimizeBtn = document.getElementById('optimizeBtn');
+        const analyticsBtn = document.getElementById('analyticsBtn');
+        const trainNetwork = document.getElementById('trainNetwork');
+        const scheduleResults = document.getElementById('scheduleResults');
+        const uploadSection = document.getElementById('uploadSection');
+        const dataSection = document.getElementById('dataSection');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        const fileSize = document.getElementById('fileSize');
+        const fileType = document.getElementById('fileType');
+        let isVisible = false;
+
+        // Upload button functionality
+        uploadBtn.addEventListener('click', function() {
+            fileInput.click();
+        });
+
+        // File input change handler
+        fileInput.addEventListener('change', function(e) {
+            if (e.target.files.length > 0) {
+                const file = e.target.files[0];
+                
+                // Display file information
+                fileName.textContent = `Name: ${file.name}`;
+                fileSize.textContent = `Size: ${(file.size / 1024).toFixed(2)} KB`;
+                fileType.textContent = `Type: ${file.type || 'Unknown'}`;
+                
+                // Show file info section
+                fileInfo.style.display = 'block';
+                
+                // Process the file (you can add your file processing logic here)
+                processFile(file);
+                
+                // Show the train network and buttons after file upload
+                showTrainNetwork();
+            }
+        });
+
+        // Function to process the uploaded file
+        function processFile(file) {
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                const content = e.target.result;
+                
+                // Here you would process the file content
+                // For demonstration, we'll just log it and show an alert
+                console.log('File content:', content);
+                
+                // Show a success message
+                alert(`File "${file.name}" uploaded successfully! Processing the data...`);
+                
+                // In a real application, you would parse the file and update the schedule
+                // For now, we'll just update the timestamp to show it's been processed
+                const now = new Date();
+                document.getElementById('scheduleTimestamp').textContent = `Last updated: ${now.toLocaleString()} (from uploaded file)`;
+            };
+            
+            reader.onerror = function() {
+                alert('Error reading the file. Please try again.');
+            };
+            
+            // Read the file as text
+            reader.readAsText(file);
+        }
+
+        // Function to show the train network after file upload
+        function showTrainNetwork() {
+            trainNetwork.style.display = 'block';
+            dataSection.style.display = 'block';
+            toggleBtn.style.display = 'inline-block';
+            optimizeBtn.style.display = 'inline-block';
+            analyticsBtn.style.display = 'inline-block';
+            renderNetworkMap();
+            populatePathsTable();
+        }
+
+        // Toggle button functionality
+        toggleBtn.addEventListener('click', function() {
+            isVisible = !isVisible;
+            
+            if (isVisible) {
+                trainNetwork.style.display = 'block';
+                toggleBtn.textContent = 'Hide Metro Network Map';
+            } else {
+                trainNetwork.style.display = 'none';
+                toggleBtn.textContent = 'Show Metro Network Map';
+                scheduleResults.style.display = 'none';
+            }
+        });
+
+        // Analytics button functionality
+        analyticsBtn.addEventListener('click', function() {
+            // Navigate to the analytics page
+            window.location.href = 'analytics.html';
+        });
+
+        // Optimize button functionality
+        optimizeBtn.addEventListener('click', function() {
+            if (scheduleResults.style.display === 'none') {
+                scheduleResults.style.display = 'block';
+                optimizeBtn.textContent = 'Hide Optimized Schedule';
+                populateScheduleTable();
+            } else {
+                scheduleResults.style.display = 'none';
+                optimizeBtn.textContent = 'Show Optimized Schedule';
+            }
+        });
+
+        // Function to draw a curved line between two points
+        function drawCurvedLine(ctx, start, end, curve, color, width) {
+            ctx.beginPath();
+            const cpX = start.x + (end.x - start.x) * 0.5;
+            const cpY = start.y + (end.y - start.y) * curve;
+            
+            ctx.moveTo(start.x, start.y);
+            ctx.quadraticCurveTo(cpX, cpY, end.x, end.y);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            ctx.stroke();
+        }
+
+        // Function to render the network map
+        function renderNetworkMap() {
+            const mapContainer = document.getElementById('network-map');
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            
+            // Set canvas dimensions
+            canvas.width = mapContainer.offsetWidth;
+            canvas.height = mapContainer.offsetHeight;
+            
+            // Clear the container and add the canvas
+            mapContainer.innerHTML = '';
+            mapContainer.appendChild(canvas);
+            
+            // Draw grid background
+            drawGrid(ctx, canvas.width, canvas.height);
+            
+            // Scale coordinates to fit the canvas
+            const scaleX = canvas.width / 900;
+            const scaleY = canvas.height / 600;
+            const scale = Math.min(scaleX, scaleY);
+            
+            // Draw tracks
+            tracks.forEach(track => {
+                const start = {
+                    x: track.path.start.x * scale,
+                    y: track.path.start.y * scale
+                };
+                const end = {
+                    x: track.path.end.x * scale,
+                    y: track.path.end.y * scale
+                };
+                
+                // Draw track shadow
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.3)';
+                ctx.shadowBlur = 4;
+                drawCurvedLine(ctx, start, end, track.path.curve, 'rgba(0,0,0,0.3)', 14);
+                
+                // Draw track outline
+                ctx.shadowBlur = 0;
+                drawCurvedLine(ctx, start, end, track.path.curve, 'white', 12);
+                
+                // Draw track
+                drawCurvedLine(ctx, start, end, track.path.curve, track.color, 10);
+                
+                // Draw track label
+                const labelPos = {
+                    x: track.labelPos.x * scale,
+                    y: track.labelPos.y * scale
+                };
+                
+                ctx.fillStyle = 'white';
+                ctx.strokeStyle = track.color;
+                ctx.lineWidth = 3;
+                
+                // Draw label background
+                ctx.beginPath();
+                ctx.roundRect(labelPos.x - 35, labelPos.y - 16, 70, 32, 16);
+                ctx.fill();
+                ctx.stroke();
+                
+                // Draw label text
+                ctx.fillStyle = track.color;
+                ctx.font = 'bold 14px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(track.label, labelPos.x, labelPos.y + 6);
+            });
+            
+            // Draw stations
+            stations.forEach(station => {
+                const x = station.x * scale;
+                const y = station.y * scale;
+                const isStart = station.id === 'start';
+                
+                // Draw station shadow
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.1)';
+                ctx.shadowBlur = 4;
+                ctx.fillStyle = 'rgba(0,0,0,0.1)';
+                ctx.beginPath();
+                ctx.arc(x + 2, y + 2, 24, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Draw station outer ring
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = 'white';
+                ctx.strokeStyle = isStart ? '#DC2626' : '#1F2937';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.arc(x, y, 24, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                
+                // Draw station inner circle
+                ctx.fillStyle = isStart ? '#DC2626' : '#1F2937';
+                ctx.beginPath();
+                ctx.arc(x, y, 16, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Draw station center dot
+                ctx.fillStyle = 'white';
+                ctx.beginPath();
+                ctx.arc(x, y, 6, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Draw station name
+                ctx.fillStyle = '#1F2937';
+                ctx.font = 'bold 16px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'bottom';
+                ctx.fillText(station.name, x, y - 40);
+                
+                // Draw energy cost badge
+                ctx.fillStyle = '#059669';
+                ctx.beginPath();
+                ctx.roundRect(x - 18, y + 30, 36, 22, 11);
+                ctx.fill();
+                
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 14px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(station.energyCost, x, y + 44);
+            });
+        }
+
+        // Function to draw grid background
+        function drawGrid(ctx, width, height) {
+            const gridSize = 20;
+            
+            ctx.strokeStyle = '#f1f5f9';
+            ctx.lineWidth = 0.5;
+            
+            // Draw vertical lines
+            for (let x = 0; x <= width; x += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, height);
+                ctx.stroke();
+            }
+            
+            // Draw horizontal lines
+            for (let y = 0; y <= height; y += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(width, y);
+                ctx.stroke();
+            }
+        }
+
+        // Function to populate the paths table
+        function populatePathsTable() {
+            const tableBody = document.getElementById('paths-table');
+            tableBody.innerHTML = '';
+            
+            possiblePaths.forEach(path => {
+                const row = document.createElement('tr');
+                
+                // Route column
+                const routeCell = document.createElement('td');
+                routeCell.textContent = path.route;
+                routeCell.style.fontWeight = '600';
+                row.appendChild(routeCell);
+                
+                // Track combination column
+                const trackCell = document.createElement('td');
+                path.segments.forEach(segment => {
+                    const segmentDiv = document.createElement('div');
+                    segmentDiv.textContent = `${segment.from} → ${segment.to}: ${segment.track}`;
+                    segmentDiv.style.fontSize = '14px';
+                    trackCell.appendChild(segmentDiv);
+                });
+                row.appendChild(trackCell);
+                
+                // Total distance column
+                const distanceCell = document.createElement('td');
+                const distanceBadge = document.createElement('span');
+                distanceBadge.className = 'badge';
+                distanceBadge.textContent = path.totalDistance;
+                distanceCell.appendChild(distanceBadge);
+                row.appendChild(distanceCell);
+                
+                // Total energy column
+                const energyCell = document.createElement('td');
+                const energyBadge = document.createElement('span');
+                energyBadge.className = 'badge';
+                energyBadge.textContent = path.totalEnergy;
+                energyCell.appendChild(energyBadge);
+                row.appendChild(energyCell);
+                
+                // Segments column
+                const segmentsCell = document.createElement('td');
+                path.segments.forEach(segment => {
+                    const segmentDiv = document.createElement('div');
+                    segmentDiv.textContent = `${segment.energy} (${segment.distance})`;
+                    segmentDiv.style.fontSize = '12px';
+                    segmentDiv.style.color = '#6b7280';
+                    segmentsCell.appendChild(segmentDiv);
+                });
+                row.appendChild(segmentsCell);
+                
+                tableBody.appendChild(row);
+            });
+        }
+
+        // Function to populate the schedule table
+        function populateScheduleTable() {
+            const tableBody = document.getElementById('schedule-table-body');
+            tableBody.innerHTML = '';
+            
+            // Calculate summary statistics
+            const scheduledCount = optimizedSchedule.length;
+            const optimalCount = optimizedSchedule.filter(train => train.PathType === "OPTIMAL").length;
+            const alternativeCount = optimizedSchedule.filter(train => train.PathType === "ALTERNATIVE").length;
+            const failedCount = optimizedSchedule.filter(train => train.PathType === "FAILED").length;
+            
+            // Update summary cards
+            document.getElementById('scheduledCount').textContent = scheduledCount;
+            document.getElementById('optimalCount').textContent = optimalCount;
+            document.getElementById('alternativeCount').textContent = alternativeCount;
+            document.getElementById('failedCount').textContent = failedCount;
+            
+            // Update timestamp
+            const now = new Date();
+            document.getElementById('scheduleTimestamp').textContent = `Last updated: ${now.toLocaleString()}`;
+            
+            // Populate table
+            optimizedSchedule.forEach(train => {
+                const row = document.createElement('tr');
+                
+                // Train No
+                const trainNoCell = document.createElement('td');
+                trainNoCell.textContent = train.TrainNo;
+                trainNoCell.style.fontWeight = '600';
+                row.appendChild(trainNoCell);
+                
+                // Bay
+                const bayCell = document.createElement('td');
+                bayCell.textContent = train.Bay;
+                row.appendChild(bayCell);
+                
+                // Track
+                const trackCell = document.createElement('td');
+                trackCell.textContent = train.Track || '-';
+                row.appendChild(trackCell);
+                
+                // Arrival
+                const arrivalCell = document.createElement('td');
+                arrivalCell.textContent = train.Arrival;
+                row.appendChild(arrivalCell);
+                
+                // End Time
+                const endTimeCell = document.createElement('td');
+                endTimeCell.textContent = train.EndTime || '-';
+                row.appendChild(endTimeCell);
+                
+                // Energy
+                const energyCell = document.createElement('td');
+                energyCell.textContent = train.Energy || '-';
+                row.appendChild(energyCell);
+                
+                // Priority
+                const priorityCell = document.createElement('td');
+                const prioritySpan = document.createElement('span');
+                prioritySpan.textContent = train.Priority;
+                
+                if (train.Priority === 3) {
+                    prioritySpan.className = 'priority-high';
+                } else if (train.Priority === 2) {
+                    prioritySpan.className = 'priority-medium';
+                } else {
+                    prioritySpan.className = 'priority-low';
+                }
+                
+                priorityCell.appendChild(prioritySpan);
+                row.appendChild(priorityCell);
+                
+                // Status
+                const statusCell = document.createElement('td');
+                const statusSpan = document.createElement('span');
+                statusSpan.textContent = train.PathType;
+                
+                if (train.PathType === "OPTIMAL") {
+                    statusSpan.className = 'status-optimal';
+                } else if (train.PathType === "ALTERNATIVE") {
+                    statusSpan.className = 'status-alternative';
+                } else {
+                    statusSpan.className = 'status-failed';
+                }
+                
+                statusCell.appendChild(statusSpan);
+                row.appendChild(statusCell);
+                
+                tableBody.appendChild(row);
+            });
+        }
+
+        // Add roundRect method to CanvasRenderingContext2D if not available
+        if (!CanvasRenderingContext2D.prototype.roundRect) {
+            CanvasRenderingContext2D.prototype.roundRect = function(x, y, width, height, radius) {
+                if (width < 2 * radius) radius = width / 2;
+                if (height < 2 * radius) radius = height / 2;
+                this.beginPath();
+                this.moveTo(x + radius, y);
+                this.arcTo(x + width, y, x + width, y + height, radius);
+                this.arcTo(x + width, y + height, x, y + height, radius);
+                this.arcTo(x, y + height, x, y, radius);
+                this.arcTo(x, y, x + width, y, radius);
+                this.closePath();
+                return this;
+            };
+        }
+    </script>
+</body>
+</html>

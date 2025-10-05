@@ -1,0 +1,12 @@
+[
+  {
+    "train_id": "T07",
+    "action": "service",
+    "force": true
+  },
+  {
+    "train_id": "T05",
+    "action": "service",
+    "force": true
+  }
+]

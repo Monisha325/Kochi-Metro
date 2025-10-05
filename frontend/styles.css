@@ -1,0 +1,456 @@
+/* General styles from homepage */
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+    background-color: #e0f7fa; /* Light blue applied to both pages */
+}
+
+/* Homepage specific styles */
+.top-header {
+    background-color: #3498db;
+    color: white;
+    padding: 10px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+}
+
+.header-logo {
+    width: 40px;
+    height: 40px;
+    margin-right: 15px;
+}
+
+.text-group {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.metro-name {
+    margin: 0;
+    font-size: 1.5em;
+    font-weight: bold;
+}
+
+.planner-name {
+    margin: 0;
+    font-size: 0.9em;
+}
+
+.header-right {
+    display: flex;
+    align-items: center;
+}
+
+.header-right span {
+    margin-right: 15px;
+}
+
+.header-right a {
+    color: white;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.top-nav {
+    background-color: #2c3e50;
+    padding: 10px 20px;
+    text-align: center;
+    width: 100%;
+}
+
+.top-nav a {
+    color: white;
+    text-decoration: none;
+    margin: 0 15px;
+    font-weight: bold;
+}
+
+.main-content {
+    padding: 40px 0;
+    margin: 20px auto;
+    max-width: 800px;
+    width: 90%;
+    text-align: center;
+}
+
+.main-title {
+    font-size: 2em;
+    font-weight: bold;
+    color: #2c3e50;
+    margin-bottom: 20px;
+}
+
+.image-container {
+    text-align: center;
+    margin: 20px 0;
+}
+
+.image-container img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+}
+
+.description p {
+    font-size: 1.1em;
+    color: #555;
+    line-height: 1.6;
+}
+
+.center-button-container {
+    text-align: center;
+    margin-top: 20px;
+}
+
+.launch-button {
+    background-color: #3498db;
+    color: white;
+    padding: 12px 25px;
+    border: none;
+    border-radius: 5px;
+    font-size: 1em;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+}
+
+.launch-button:hover {
+    background-color: #2980b9;
+}
+
+.map-container {
+    padding: 40px 0;
+    max-width: 900px;
+    width: 95%;
+    text-align: center;
+    margin-top: 20px;
+    margin-bottom: 20px;
+}
+
+.map-container h2 {
+    color: #2c3e50;
+    margin-bottom: 20px;
+    font-size: 40px;
+}
+
+.map-container p {
+    color: #555;
+    line-height: 1.6;
+    margin-bottom: 20px;
+    font-size: 16px;
+}
+
+.map-container iframe {
+    max-width: 100%;
+    border-radius: 8px;
+}
+
+.stages-intro {
+    text-align: center;
+    max-width: 800px;
+    width: 90%;
+    margin: 20px auto;
+}
+
+.stages-intro h2 {
+    font-size: 2.5em;
+    color: #2c3e50;
+    margin-bottom: 10px;
+}
+
+.stages-intro p {
+    font-size: 1.1em;
+    color: #555;
+    line-height: 1.6;
+}
+
+.stages-container {
+    display: flex;
+    justify-content: space-around;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    max-width: 1000px;
+    width: 95%;
+    margin: 40px auto;
+    padding: 20px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    background-color: #fff;
+    border-radius: 8px;
+}
+
+.stage-item {
+    text-align: center;
+    flex: 1 1 300px;
+    padding: 20px;
+    margin: 10px;
+    background-color: #f7f9fc;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.stage-item h3 {
+    color: #3498db;
+    font-size: 1.5em;
+    margin-bottom: 10px;
+}
+
+.stage-item p {
+    font-size: 1em;
+    color: #555;
+    line-height: 1.5;
+}
+
+.stations-container {
+    text-align: center;
+    padding: 40px 0;
+    max-width: 800px;
+    width: 90%;
+    margin: 40px auto;
+}
+
+.stations-container h2 {
+    font-size: 2.5em;
+    color: #2c3e50;
+    margin-bottom: 10px;
+}
+
+.stations-container p {
+    font-size: 1.1em;
+    color: #555;
+    line-height: 1.6;
+    margin-bottom: 30px;
+}
+
+.stations-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+    text-align: left;
+}
+
+.station-item {
+    display: flex;
+    align-items: center;
+    font-size: 1.1em;
+    color: #555;
+    background-color: #fff;
+    padding: 15px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.station-item span {
+    background-color: #3498db;
+    color: white;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 50%;
+    font-weight: bold;
+    margin-right: 15px;
+    flex-shrink: 0;
+}
+
+/* Login page styles (Combined from your design and your friend's functionality) */
+.login-wrapper {
+    background-color: #ffffff;
+    border-radius: 15px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    width: 100%;
+    max-width: 450px;
+    overflow: hidden;
+    margin: 50px auto; /* Center the login box on the page */
+}
+
+.login-header-logo {
+    background-color: #3498db; /* Blue background */
+    color: white;
+    padding: 30px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+}
+
+.login-header-logo img {
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid white;
+}
+
+.header-text-group h1 {
+    font-size: 28px;
+    margin-bottom: 5px;
+}
+
+.header-text-group p {
+    font-size: 16px;
+    opacity: 0.9;
+}
+
+.login-box-new {
+    padding: 30px;
+}
+
+.login-box-new h2 {
+    text-align: center;
+    margin-bottom: 25px;
+    color: #333;
+    font-size: 24px;
+}
+
+.input-group {
+    margin-bottom: 20px;
+}
+
+.input-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #444;
+}
+
+.input-group input {
+    width: 100%;
+    padding: 12px 15px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 16px;
+    transition: all 0.3s;
+}
+
+.input-group input:focus {
+    border-color: #3498db; /* Match homepage blue */
+    box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+    outline: none;
+}
+
+.create-account-button {
+    width: 100%;
+    padding: 14px;
+    background-color: #3498db; /* Match homepage blue */
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+    margin-top: 10px;
+}
+
+.create-account-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    background-color: #2980b9; /* Darker blue on hover */
+}
+
+.forgot-password {
+    text-align: center;
+    margin-top: 20px;
+}
+
+.forgot-password a {
+    color: #3498db; /* Match homepage blue */
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.forgot-password a:hover {
+    text-decoration: underline;
+}
+
+/* Modal Styles */
+.modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.7);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+}
+
+.modal-content {
+    background-color: white;
+    padding: 30px;
+    border-radius: 10px;
+    max-width: 400px;
+    width: 90%;
+    text-align: center;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+    animation: modalAppear 0.3s ease-out;
+}
+
+@keyframes modalAppear {
+    from {
+        opacity: 0;
+        transform: translateY(-50px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.modal h3 {
+    color: #b21f1f;
+    margin-bottom: 15px;
+    font-size: 22px;
+}
+
+.modal p {
+    margin-bottom: 20px;
+    color: #555;
+    line-height: 1.5;
+}
+
+.modal-button {
+    padding: 10px 20px;
+    background-color: #3498db; /* Match homepage blue */
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: background-color 0.3s;
+}
+
+.modal-button:hover {
+    background-color: #2980b9;
+}
+
+/* Error message */
+.error-message {
+    color: #b21f1f;
+    font-size: 14px;
+    margin-top: 5px;
+    display: none;
+}
+
+/* Ensure the body is flexible to center content on login page */
+body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}

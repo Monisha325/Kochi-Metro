@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KMRL Login</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body> 
+    <div class="login-wrapper">
+        <div class="login-header-logo">
+            <img src="logo.jpg" alt="Kochi Metro Logo">
+            <div class="header-text-group">
+                <h1>KMPAS</h1>
+                <p>Kochi Metro Planner And Scheduling</p>
+            </div>
+        </div>
+
+        <div class="login-box-new">
+            <h2>Login to Your Account</h2>
+            <form id="loginForm">
+                <div class="input-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" placeholder="Enter your username" required>
+                    <div class="error-message" id="usernameError"></div>
+                </div>
+                <div class="input-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" placeholder="Enter your password" required>
+                    <div class="error-message" id="passwordError"></div>
+                </div>
+                <button type="submit" class="create-account-button">Login</button>
+            </form>
+            <p class="forgot-password"><a href="#">Forgot Password?</a></p>
+        </div>
+    </div>
+    
+    <div class="modal" id="authModal">
+        <div class="modal-content">
+            <h3>Access Denied</h3>
+            <p>You are not authorized to access this website. Only authorized KMRL personnel can log in.</p>
+            <button class="modal-button" id="modalOkButton">OK</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const loginForm = document.getElementById('loginForm');
+            const authModal = document.getElementById('authModal');
+            const modalOkButton = document.getElementById('modalOkButton');
+            const usernameError = document.getElementById('usernameError');
+            const passwordError = document.getElementById('passwordError');
+            
+            // Define valid users
+            const validUsers = {
+                'admin1': 'admin1_@123',
+                'admin2': 'admin2_@456'
+            };
+            
+            // Handle form submission
+            loginForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                // Reset error messages
+                usernameError.style.display = 'none';
+                passwordError.style.display = 'none';
+                
+                const username = document.getElementById('username').value.trim();
+                const password = document.getElementById('password').value;
+                
+                // Check if username exists
+                if (!validUsers.hasOwnProperty(username)) {
+                    usernameError.textContent = 'Invalid username';
+                    usernameError.style.display = 'block';
+                    return;
+                }
+                
+                // Check if password is correct for the username
+                if (validUsers[username] !== password) {
+                    passwordError.textContent = 'Incorrect password';
+                    passwordError.style.display = 'block';
+                    return;
+                }
+                
+                // If credentials are correct, redirect to homepage
+                window.location.href = 'homepage.html';
+            });
+            
+            // Handle modal OK button
+            modalOkButton.addEventListener('click', function() {
+                authModal.style.display = 'none';
+                // Clear the form
+                document.getElementById('username').value = '';
+                document.getElementById('password').value = '';
+            });
+            
+            // Show modal for unauthorized access attempts
+            let failedAttempts = 0;
+            
+            loginForm.addEventListener('submit', function(e) {
+                const username = document.getElementById('username').value.trim();
+                const password = document.getElementById('password').value;
+                
+                if (!validUsers.hasOwnProperty(username) || validUsers[username] !== password) {
+                    failedAttempts++;
+                    
+                    if (failedAttempts >= 3) {
+                        e.preventDefault();
+                        authModal.style.display = 'flex';
+                        failedAttempts = 0; // Reset after showing modal
+                    }
+                } else {
+                    failedAttempts = 0; // Reset on successful login
+                }
+            });
+        });
+    </script>
+</body>
+</html>
