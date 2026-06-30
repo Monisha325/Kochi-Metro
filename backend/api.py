@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Body, UploadFile, File, Depends, Header
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import Optional, Dict, Any, List, Union
@@ -10,7 +10,13 @@ import pandas as pd
 import numpy as np
 from datetime import datetime
 
-# Make sure optimizer can be imported when running from backend folder
+# optimizer.py prints unicode symbols (checkmarks, warning signs); on Windows
+# the default console codepage isn't UTF-8 and print() crashes those requests.
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
+
+# Make sure optimizer can be imported
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 try:
@@ -18,17 +24,22 @@ try:
     from ml_trainer import OptimizationTrainer
     ML_AVAILABLE = True
 except ImportError:
-    # Keep running but warn — endpoints that call optimizer will fail
     print("Warning: Could not import MetroOptimizer or ML components. Some endpoints may not work.")
     ML_AVAILABLE = False
 
+import auth
+
 app = FastAPI(title="Kochi Metro Induction Planner API")
 
-# Enable CORS for frontend communication
+# Frontend pages are opened either via a local dev server (http://localhost:*)
+# or directly as files (which send Origin: null). Both are allowed since this
+# app has no public deployment target yet; allow_credentials is off because
+# auth uses a Bearer token, not cookies.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=["null"],
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -38,11 +49,48 @@ CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 OVERRIDES_PATH = os.path.normpath(os.path.join(CURRENT_DIR, "..", "data", "overrides.json"))
 HISTORY_PATH = os.path.normpath(os.path.join(CURRENT_DIR, "..", "data", "optimization_history.csv"))
 MODEL_PATH = os.path.normpath(os.path.join(CURRENT_DIR, "..", "models", "optimization_model.joblib"))
+UNIFIED_JSON_PATH = os.path.normpath(os.path.join(CURRENT_DIR, "..", "data", "unified.json"))
+TRAINS_JSON_PATH = os.path.normpath(os.path.join(CURRENT_DIR, "..", "data", "trains.json"))
 
-# Global ML trainer instance
+# Global variables
 ml_trainer = None
+train_overrides = []
 
-# Global variable to store manual overrides (loaded from disk on start)
+# --- Pydantic models ---
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+class OptimizationRequest(BaseModel):
+    required_trains: int
+    branding_min_total: Optional[float] = None
+
+class OverrideRequest(BaseModel):
+    train_id: str
+    action: str  # "service", "standby", "ibl"
+    force: bool = False
+
+class OutcomeUpdateRequest(BaseModel):
+    optimization_id: str
+    actual_service_trains: int
+    actual_issues: List[str] = []
+    punctuality_score: float
+
+class MLRecommendationRequest(BaseModel):
+    solution: Dict[str, Any]
+    trains_required: int
+    total_trains: int
+
+class OptimizationResponse(BaseModel):
+    status: str
+    message: str
+    solution: Optional[Dict[str, Any]] = None
+    explanations: Optional[Dict[str, List[str]]] = None
+    conflict_alert: Optional[List[str]] = None
+    objective_value: Optional[float] = None
+    optimization_id: Optional[str] = None
+
+# --- Helper functions ---
 def load_overrides_from_disk() -> List[Dict[str, Any]]:
     try:
         if os.path.exists(OVERRIDES_PATH):
@@ -56,53 +104,14 @@ def load_overrides_from_disk() -> List[Dict[str, Any]]:
 
 def save_overrides_to_disk(overrides: List[Dict[str, Any]]):
     try:
-        # ensure parent exists
         os.makedirs(os.path.dirname(OVERRIDES_PATH), exist_ok=True)
         with open(OVERRIDES_PATH, "w") as f:
             json.dump(overrides, f, indent=2)
     except Exception as e:
         print(f"Warning: failed to save overrides to disk: {e}")
 
-train_overrides: List[Dict[str, Any]] = load_overrides_from_disk()
-
-# --- Pydantic models ---
-class OptimizationRequest(BaseModel):
-    required_trains: int
-    # NEW optional business quota — sum of branding_priority across selected service trains
-    branding_min_total: Optional[float] = None
-
-class OverrideRequest(BaseModel):
-    train_id: str
-    action: str  # "service", "standby", "ibl"
-    force: bool = False
-
-class OutcomeUpdateRequest(BaseModel):
-    optimization_id: str  # We'll use timestamp as ID
-    actual_service_trains: int
-    actual_issues: List[str] = []  # e.g., ["breakdown", "maintenance_delay"]
-    punctuality_score: float
-
-class MLRecommendationRequest(BaseModel):
-    solution: Dict[str, Any]
-    trains_required: int
-    total_trains: int
-
-class OptimizationResponse(BaseModel):
-    status: str
-    message: str
-    solution: Optional[Dict[str, Any]] = None
-    explanations: Optional[Dict[str, List[str]]] = None
-    # conflict_alert can be a list of warnings now (keeps backward compat: could be None)
-    conflict_alert: Optional[List[str]] = None
-    objective_value: Optional[float] = None
-    optimization_id: Optional[str] = None  # Added for ML tracking
-
-# --- End models ---
-
-# --- ML Model Initialization ---
 def initialize_ml_model():
-    """Initialize the ML model on startup"""
-    global ml_trainer
+    global ml_trainer, train_overrides
     if not ML_AVAILABLE:
         print("ML components not available - skipping model initialization")
         return False
@@ -119,17 +128,15 @@ def initialize_ml_model():
         print(f"Error initializing ML model: {e}")
         return False
 
-# Initialize ML model when the app starts
+# Initialize on startup
+train_overrides = load_overrides_from_disk()
 initialize_ml_model()
 
-# --- ML Data Collection Functions ---
+# --- ML Functions ---
 def log_optimization_result(request: OptimizationRequest, optimizer, result: Dict[str, Any]) -> str:
-    """Log optimization results for ML training and return optimization ID"""
+    """Log optimization results for ML training"""
     try:
-        # Create a unique ID for this optimization run
         optimization_id = datetime.now().isoformat()
-        
-        # Extract features from current train data
         fit_trains = [t for t in optimizer.trains if optimizer._is_fit_for_service(t)]
         
         record = {
@@ -149,10 +156,9 @@ def log_optimization_result(request: OptimizationRequest, optimizer, result: Dic
             "branding_weight": getattr(optimizer, 'ml_weights', {}).get('branding_weight', 1.0),
             "mileage_weight": getattr(optimizer, 'ml_weights', {}).get('mileage_weight', 0.0001),
             "stabling_weight": getattr(optimizer, 'ml_weights', {}).get('stabling_weight', 0.01),
-            "success": None  # This will be updated later based on actual outcomes
+            "success": None
         }
         
-        # Convert to DataFrame and save
         new_record = pd.DataFrame([record])
         
         if os.path.exists(HISTORY_PATH):
@@ -161,47 +167,38 @@ def log_optimization_result(request: OptimizationRequest, optimizer, result: Dic
         else:
             history = new_record
         
-        # Ensure directory exists
         os.makedirs(os.path.dirname(HISTORY_PATH), exist_ok=True)
         history.to_csv(HISTORY_PATH, index=False)
-        print(f"Logged optimization results with ID: {optimization_id}")
         
         return optimization_id
         
     except Exception as e:
         print(f"Error logging optimization results: {e}")
-        return datetime.now().isoformat()  # Fallback ID
+        return datetime.now().isoformat()
 
 def update_optimization_outcome(optimization_id: str, outcomes: Dict[str, Any]):
     """Update optimization result with actual outcomes"""
     try:
         if not os.path.exists(HISTORY_PATH):
-            return False
+            return False, False
             
         history = pd.read_csv(HISTORY_PATH)
         
-        # Find the optimization record
         if optimization_id not in history['optimization_id'].values:
-            print(f"Optimization ID {optimization_id} not found in history")
-            return False
+            return False, False
             
-        # Update with actual outcomes
         idx = history[history['optimization_id'] == optimization_id].index[0]
         
         history.at[idx, 'actual_service_trains'] = outcomes.get('actual_service_trains', 0)
         history.at[idx, 'issues'] = ", ".join(outcomes.get('actual_issues', []))
         history.at[idx, 'punctuality_score'] = outcomes.get('punctuality_score', 0)
         
-        # Determine success (simplified heuristic)
         success = (outcomes.get('punctuality_score', 0) > 0.95 and 
                   len(outcomes.get('actual_issues', [])) == 0 and
                   abs(history.at[idx, 'solution_service'] - outcomes.get('actual_service_trains', 0)) <= 2)
         
         history.at[idx, 'success'] = success
-        
-        # Save updated history
         history.to_csv(HISTORY_PATH, index=False)
-        print(f"Updated optimization outcome for ID: {optimization_id}")
         
         return True, success
         
@@ -212,7 +209,6 @@ def update_optimization_outcome(optimization_id: str, outcomes: Dict[str, Any]):
 def retrain_model():
     """Retrain ML model with new data"""
     if not ML_AVAILABLE:
-        print("ML components not available - skipping retraining")
         return False
         
     try:
@@ -220,7 +216,6 @@ def retrain_model():
         if trainer.load_data(HISTORY_PATH):
             if trainer.prepare_data():
                 if trainer.train_model():
-                    # Ensure models directory exists
                     os.makedirs(os.path.dirname(MODEL_PATH), exist_ok=True)
                     trainer.save_model(MODEL_PATH)
                     print("ML model retrained successfully")
@@ -237,77 +232,22 @@ def should_retrain_model() -> bool:
             return False
             
         history = pd.read_csv(HISTORY_PATH)
-        
-        # Count successful optimizations
         successful_optimizations = history[history['success'] == True]
-        
-        # Retrain every 10 successful optimizations
         return len(successful_optimizations) % 10 == 0 and len(successful_optimizations) > 0
         
     except Exception as e:
         print(f"Error checking retrain condition: {e}")
         return False
 
-# --- End ML Data Collection Functions ---
-
-@app.get("/")
-async def root():
-    return {"message": "Kochi Metro Induction Planner API"}
-
-@app.get("/health")
-async def health_check():
-    ml_status = "loaded" if ml_trainer and ml_trainer.model else "not loaded"
-    return {
-        "status": "healthy", 
-        "service": "operational",
-        "ml_model": ml_status
-    }
-
-@app.get("/trains")
-async def get_trains():
-    """Get all train data"""
-    try:
-        # Get the directory of this file
-        current_dir = os.path.dirname(os.path.abspath(__file__))
-        # Go up one level and then into the data folder
-        data_path = os.path.join(current_dir, "..", "data", "trains.json")
-        # Normalize the path to handle the ".."
-        data_path = os.path.normpath(data_path)
-        
-        # Debug log
-        print(f"Looking for trains.json at: {data_path}")
-        
-        # Check if file exists
-        if not os.path.exists(data_path):
-            raise HTTPException(status_code=404, detail=f"File not found: {data_path}")
-        
-        with open(data_path, 'r') as file:
-            data = json.load(file)
-        
-        return {"status": "success", "data": data}
-    except FileNotFoundError:
-        raise HTTPException(status_code=404, detail="Train data file not found")
-    except json.JSONDecodeError as e:
-        raise HTTPException(status_code=500, detail=f"Invalid JSON format: {str(e)}")
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error loading train data: {str(e)}")
-
-# ----------------- schedule endpoint + helpers (ADDED, non-destructive) -----------------
-
+# --- Schedule helpers ---
 def _pos_to_bay(position: str) -> str:
-    """
-    Convert a depot position string (eg 'A12', 'IBL_02', 'STB_05', 'R25') to a Bay label.
-    Deterministic mapping so frontend timelines are reproducible.
-    """
     if not position:
         return "Bay5"
     p = str(position)
-    # IBL and STB have clear markers
     if "IBL" in p.upper():
-        return "Bay5"   # map IBL positions to Bay5 for UI
+        return "Bay5"
     if "STB" in p.upper():
-        return "Bay4"   # map standby positions to Bay4
-    # otherwise map first alpha char to Bay1..Bay5
+        return "Bay4"
     for ch in p:
         if ch.isalpha():
             idx = (ord(ch.upper()) - ord('A')) % 5 + 1
@@ -315,19 +255,12 @@ def _pos_to_bay(position: str) -> str:
     return "Bay5"
 
 def _arrival_end_cost_for_service(trains_list, depot_layout):
-    """
-    Deterministic schedule assignment for service trains:
-      - arrival: spaced by 4 minutes starting at 0 (0,4,8,...)
-      - end: arrival + 10 + (mileage % 60)  (simple deterministic service duration)
-      - cost: movement cost computed from depot_layout movement_costs using zones
-    """
     schedule = []
     movement_costs = depot_layout.get("movement_costs", {})
     for i, t in enumerate(trains_list):
         arrival = i * 4
         end = arrival + 10 + (t.get("mileage", 0) % 60)
         current_pos = t.get('current_stable_position', "")
-        # determine zone simply: IBL, STB -> Standby/IBL else Service
         p = str(current_pos)
         if "IBL" in p.upper():
             zone = "IBL"
@@ -337,7 +270,6 @@ def _arrival_end_cost_for_service(trains_list, depot_layout):
             zone = "Service"
         key = f"{zone}_to_Service"
         cost = movement_costs.get(key, 3)
-        # Map branding_priority to a coarse 1..3 priority for UI badges
         bp = int(t.get('branding_priority', 1))
         if bp >= 12:
             pr = 3
@@ -357,21 +289,83 @@ def _arrival_end_cost_for_service(trains_list, depot_layout):
         })
     return schedule
 
-@app.get("/schedule")
-async def get_schedule(required_trains: int = Query(20, ge=1)):
-    """
-    Frontend-friendly schedule endpoint.
-    Query param: required_trains (default 20)
-    Returns: {
-       "scheduled": [...], "rejected": [...], "raw_solution": {...}, "explanations": {...}, "conflicts": [...]
+# --- Frontend Data Endpoints ---
+@app.post("/upload-json")
+async def upload_json(payload: dict = Body(...), current_user: dict = Depends(auth.get_current_user)):
+    """Save JSON from frontend converter (PDF/CSV/Excel to JSON)"""
+    try:
+        os.makedirs(os.path.dirname(UNIFIED_JSON_PATH), exist_ok=True)
+        with open(UNIFIED_JSON_PATH, "w") as f:
+            json.dump(payload, f, indent=2)
+        return {"status": "saved", "records": len(payload.get("data", []))}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error saving JSON: {str(e)}")
+
+@app.get("/unified")
+def get_unified_json(current_user: dict = Depends(auth.get_current_user)):
+    """Get the unified JSON for frontend (uploaded data)"""
+    if not os.path.exists(UNIFIED_JSON_PATH):
+        return {"error": "No JSON uploaded yet"}
+    with open(UNIFIED_JSON_PATH, "r") as f:
+        return json.load(f)
+
+# --- Core Train Data Endpoints (ALWAYS uses trains.json) ---
+@app.get("/")
+async def root():
+    return {"message": "Kochi Metro Induction Planner API"}
+
+@app.get("/health")
+async def health_check():
+    ml_status = "loaded" if ml_trainer and ml_trainer.model else "not loaded"
+    return {"status": "healthy", "service": "operational", "ml_model": ml_status}
+
+@app.post("/login")
+async def login(request: LoginRequest):
+    """Authenticate a role login and issue a session token."""
+    user = auth.authenticate(request.username, request.password)
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid username or password")
+    token = auth.create_session(request.username.strip().lower(), user)
+    return {
+        "status": "success",
+        "token": token,
+        "role": user["role"],
+        "name": user["name"],
+        "dashboard": user["dashboard"],
     }
-    """
+
+@app.post("/logout")
+async def logout(authorization: Optional[str] = Header(None)):
+    """Invalidate the caller's session token, if any."""
+    if authorization and authorization.startswith("Bearer "):
+        auth.destroy_session(authorization[len("Bearer "):])
+    return {"status": "success", "message": "Logged out"}
+
+@app.get("/trains")
+async def get_trains(current_user: dict = Depends(auth.get_current_user)):
+    """Get all train data from trains.json (for optimization)"""
+    try:
+        if not os.path.exists(TRAINS_JSON_PATH):
+            raise HTTPException(status_code=404, detail="Train data file not found")
+        
+        with open(TRAINS_JSON_PATH, 'r') as file:
+            data = json.load(file)
+        
+        return {"status": "success", "data": data}
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Train data file not found")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error loading train data: {str(e)}")
+
+# --- Optimizer Endpoints (ALWAYS uses trains.json via MetroOptimizer) ---
+@app.get("/schedule")
+async def get_schedule(required_trains: int = Query(20, ge=1), current_user: dict = Depends(auth.get_current_user)):
+    """Get schedule for frontend using optimizer"""
     try:
         optimizer = MetroOptimizer(overrides=train_overrides)
         if not getattr(optimizer, "trains", None):
             raise HTTPException(status_code=500, detail="Train data not loaded")
 
-        # Validate required_trains
         max_trains = len(optimizer.trains)
         if required_trains < 1 or required_trains > max_trains:
             raise HTTPException(status_code=400, detail=f"required_trains must be between 1 and {max_trains}")
@@ -382,12 +376,10 @@ async def get_schedule(required_trains: int = Query(20, ge=1)):
         standby = sol.get("standby", []) or []
         ibl = sol.get("ibl", []) or []
 
-        # Build schedule entries for service trains
         schedule = _arrival_end_cost_for_service(service, optimizer.depot_layout)
-
-        # Rejected trains: surface conflicts (if any) as rejected-like entries for UI
         rejected = []
         conflicts = result.get("conflict") or []
+        
         if isinstance(conflicts, list) and conflicts:
             for c in conflicts:
                 rejected.append({
@@ -408,43 +400,31 @@ async def get_schedule(required_trains: int = Query(20, ge=1)):
             "objective_value": result.get("objective_value")
         }
     except Exception as e:
-        import traceback
-        traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
 
-# ----------------- end of schedule endpoint block -----------------
-
 @app.post("/override")
-async def apply_override(request: OverrideRequest):
-    """Apply or update a manual override to a train's assignment and persist to disk"""
+async def apply_override(request: OverrideRequest, current_user: dict = Depends(auth.get_current_user)):
+    """Apply or update a manual override"""
     global train_overrides
     try:
-        # Validate action
         if request.action not in {"service", "standby", "ibl"}:
             raise HTTPException(status_code=400, detail="Invalid action. Use 'service', 'standby' or 'ibl'.")
 
-        # Remove any existing override for this train
         train_overrides = [o for o in train_overrides if o.get('train_id') != request.train_id]
-
-        # Add the new override
         train_overrides.append({
             'train_id': request.train_id,
             'action': request.action,
             'force': bool(request.force)
         })
 
-        # Persist
         save_overrides_to_disk(train_overrides)
-
         return {"status": "success", "message": f"Override applied to {request.train_id}", "overrides": train_overrides}
-    except HTTPException:
-        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error applying override: {str(e)}")
 
 @app.delete("/override/{train_id}")
-async def remove_override(train_id: str):
-    """Remove a manual override for a specific train"""
+async def remove_override(train_id: str, current_user: dict = Depends(auth.get_current_user)):
+    """Remove a manual override"""
     global train_overrides
     try:
         before = len(train_overrides)
@@ -456,14 +436,14 @@ async def remove_override(train_id: str):
         raise HTTPException(status_code=500, detail=f"Error removing override: {str(e)}")
 
 @app.get("/overrides")
-async def get_overrides():
+async def get_overrides(current_user: dict = Depends(auth.get_current_user)):
     """Get all current manual overrides"""
     return {"status": "success", "overrides": train_overrides}
 
 @app.post("/optimize", response_model=OptimizationResponse)
-async def optimize(request: OptimizationRequest):
+async def optimize(request: OptimizationRequest, current_user: dict = Depends(auth.get_current_user)):
+    """Run optimizer using trains.json data"""
     try:
-        # Create optimizer with current overrides
         optimizer = MetroOptimizer(overrides=train_overrides)
         
         if not getattr(optimizer, "trains", None):
@@ -472,14 +452,12 @@ async def optimize(request: OptimizationRequest):
                 message="Failed to load train data. Please check data files."
             )
         
-        # Validate input
         if request.required_trains < 1 or request.required_trains > len(optimizer.trains):
             return OptimizationResponse(
                 status="error",
                 message=f"Required trains must be between 1 and {len(optimizer.trains)}"
             )
 
-        # Validate branding_min_total if provided
         if request.branding_min_total is not None:
             try:
                 if request.branding_min_total < 0:
@@ -493,13 +471,11 @@ async def optimize(request: OptimizationRequest):
                     message="branding_min_total must be a number."
                 )
         
-        # Pass the optional quota to the optimizer (backwards compatible)
         optimizer.branding_min_total = request.branding_min_total
 
-        # Try to use ML model for weights if available
+        # Use ML model for weights if available
         if ml_trainer and ml_trainer.model:
             try:
-                # Calculate features for ML prediction
                 fit_trains = [t for t in optimizer.trains if optimizer._is_fit_for_service(t)]
                 features = {
                     'required_trains': request.required_trains,
@@ -510,7 +486,6 @@ async def optimize(request: OptimizationRequest):
                     'mileage_avg': np.mean([t['mileage'] for t in optimizer.trains]) if optimizer.trains else 0
                 }
                 
-                # Get ML-predicted weights
                 ml_weights = ml_trainer.predict_weights(features)
                 if ml_weights:
                     optimizer.ml_weights = ml_weights
@@ -518,24 +493,17 @@ async def optimize(request: OptimizationRequest):
             except Exception as e:
                 print(f"Error using ML weights: {e}. Using default weights.")
 
-        # Run optimization
         result = optimizer.solve(request.required_trains)
-        
-        # Log this optimization for ML training
         optimization_id = log_optimization_result(request, optimizer, result)
 
-        # Normalize conflict output to a list of strings (backwards compatible)
         raw_conflict = result.get("conflict")
         if raw_conflict is None:
-            conflict_list: Optional[List[str]] = None
+            conflict_list = None
         elif isinstance(raw_conflict, list):
-            # ensure all items are strings
             conflict_list = [str(x) for x in raw_conflict]
         else:
-            # single string or other: wrap into a list
             conflict_list = [str(raw_conflict)]
 
-        # Explanations expected as dict[str, list[str]] in the frontend
         explanations = result.get("explanations", {})
 
         return OptimizationResponse(
@@ -545,17 +513,16 @@ async def optimize(request: OptimizationRequest):
             explanations=explanations,
             conflict_alert=conflict_list,
             objective_value=result.get("objective_value"),
-            optimization_id=optimization_id  # Return the ID for outcome tracking
+            optimization_id=optimization_id
         )
         
     except Exception as e:
-        import traceback
-        traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
 
+# --- ML Endpoints ---
 @app.post("/update-outcome")
-async def update_outcome(request: OutcomeUpdateRequest):
-    """Update optimization result with actual outcomes for ML training"""
+async def update_outcome(request: OutcomeUpdateRequest, current_user: dict = Depends(auth.get_current_user)):
+    """Update optimization result with actual outcomes"""
     try:
         success, was_successful = update_optimization_outcome(
             request.optimization_id,
@@ -569,11 +536,9 @@ async def update_outcome(request: OutcomeUpdateRequest):
         if not success:
             return {"status": "error", "message": "Failed to update outcome"}
             
-        # Retrain model if this was a successful optimization and we have enough data
         if was_successful and should_retrain_model():
             retrain_success = retrain_model()
             if retrain_success:
-                # Reload the model after retraining
                 initialize_ml_model()
                 return {"status": "success", "message": "Outcome updated and model retrained"}
             else:
@@ -585,11 +550,10 @@ async def update_outcome(request: OutcomeUpdateRequest):
         raise HTTPException(status_code=500, detail=f"Error updating outcome: {str(e)}")
 
 @app.post("/retrain-model")
-async def trigger_retrain():
+async def trigger_retrain(current_user: dict = Depends(auth.get_current_user)):
     """Manually trigger model retraining"""
     try:
         if retrain_model():
-            # Reload the model after retraining
             initialize_ml_model()
             return {"status": "success", "message": "Model retrained and reloaded successfully"}
         else:
@@ -598,7 +562,7 @@ async def trigger_retrain():
         raise HTTPException(status_code=500, detail=f"Error retraining model: {str(e)}")
 
 @app.post("/load-model")
-async def load_ml_model_endpoint():
+async def load_ml_model_endpoint(current_user: dict = Depends(auth.get_current_user)):
     """Load the ML model manually"""
     try:
         success = initialize_ml_model()
@@ -610,7 +574,7 @@ async def load_ml_model_endpoint():
         raise HTTPException(status_code=500, detail=f"Error loading ML model: {str(e)}")
 
 @app.post("/ml-recommendations")
-async def get_ml_recommendations(request: MLRecommendationRequest):
+async def get_ml_recommendations(request: MLRecommendationRequest, current_user: dict = Depends(auth.get_current_user)):
     """Get ML recommendations for current optimization scenario"""
     try:
         if not ml_trainer or not ml_trainer.model:
@@ -623,7 +587,6 @@ async def get_ml_recommendations(request: MLRecommendationRequest):
         trains_required = request.trains_required
         total_trains = request.total_trains
         
-        # Calculate features for ML prediction
         service_trains = solution.get("service", [])
         ibl_trains = solution.get("ibl", [])
         
@@ -636,17 +599,12 @@ async def get_ml_recommendations(request: MLRecommendationRequest):
             'mileage_avg': np.mean([t.get('mileage', 0) for t in service_trains]) if service_trains else 0
         }
         
-        # Get ML predictions
         weights = ml_trainer.predict_weights(features)
         
-        # Calculate additional insights
         required_ratio = f"{trains_required}/{total_trains}"
         critical_jobs_total = features['critical_jobs']
-        
-        # Simulate confidence score (in a real scenario, this would come from the model)
         confidence_score = min(0.95, 0.7 + (len(service_trains) / trains_required) * 0.25)
         
-        # Count training data points if available
         training_data_points = 0
         if os.path.exists(HISTORY_PATH):
             try:
@@ -669,14 +627,13 @@ async def get_ml_recommendations(request: MLRecommendationRequest):
         }
             
     except Exception as e:
-        print(f"Error getting ML recommendations: {e}")
         return {
             "status": "error",
             "message": f"Error generating ML recommendations: {str(e)}"
         }
 
 @app.get("/ml-status")
-async def get_ml_status():
+async def get_ml_status(current_user: dict = Depends(auth.get_current_user)):
     """Get the current status of the ML model"""
     model_loaded = ml_trainer is not None and ml_trainer.model is not None
     training_data_available = os.path.exists(HISTORY_PATH)
@@ -701,6 +658,37 @@ async def get_ml_status():
         "retrain_recommended": should_retrain_model()
     }
 
+# --- Simple Optimizer Endpoint for Frontend ---
+@app.get("/run-optimizer")
+def run_optimizer_on_unified_json(current_user: dict = Depends(auth.get_current_user)):
+    """Run optimizer using trains.json (NOT unified.json)"""
+    try:
+        # ALWAYS use trains.json for optimization
+        if not os.path.exists(TRAINS_JSON_PATH):
+            return {"error": "Train data file (trains.json) not found"}
+        
+        with open(TRAINS_JSON_PATH, 'r') as f:
+            train_data = json.load(f)
+        
+        if not train_data:
+            return {"error": "No train data found in trains.json"}
+        
+        # Run optimizer with default parameters
+        optimizer = MetroOptimizer(overrides=[])
+        result = optimizer.solve(required_trains=min(20, len(train_data)))
+        
+        return {
+            "status": "success",
+            "message": f"Optimized {len(train_data)} trains from trains.json",
+            "result": result
+        }
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return {"error": f"Error running optimizer: {str(e)}"}
+
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    print("Starting Kochi Metro Induction Planner API on http://0.0.0.0:3009")
+    print(f"Using trains.json from: {TRAINS_JSON_PATH}")
+    uvicorn.run(app, host="0.0.0.0", port=3009)

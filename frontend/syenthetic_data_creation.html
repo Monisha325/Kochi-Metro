@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KMRL Synthetic Data Pipeline</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: #ffffff;
+            color: #333333;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            padding: 20px 0;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        h1 {
+            color: #1a56db;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #6b7280;
+            font-size: 1.1rem;
+        }
+
+        .control-panel {
+            background: #f9fafb;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            border: 1px solid #e5e7eb;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 6px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: white;
+            min-width: 200px;
+            justify-content: center;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #1a56db, #1e40af);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #6b7280, #4b5563);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #059669, #047857);
+        }
+
+        .btn-integration {
+            background: linear-gradient(135deg, #7c3aed, #5b21b6);
+            margin-top: 30px;
+            width: 300px;
+            font-size: 1.2rem;
+            padding: 18px 40px;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: linear-gradient(135deg, #1e40af, #1e3a8a);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: linear-gradient(135deg, #4b5563, #374151);
+        }
+
+        .btn-success:hover:not(:disabled) {
+            background: linear-gradient(135deg, #047857, #065f46);
+        }
+
+        .btn-integration:hover:not(:disabled) {
+            background: linear-gradient(135deg, #5b21b6, #4c1d95);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-left: 20px;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #10b981;
+        }
+
+        .status-dot.inactive {
+            background: #9ca3af;
+        }
+
+        .status-dot.processing {
+            background: #f59e0b;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .stream-container {
+            background: #ffffff;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid #e5e7eb;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        .stream-header {
+            background: #f3f4f6;
+            padding: 15px 20px;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .stream-header h2 {
+            color: #1a56db;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .live-badge {
+            background: #dc2626;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .stream-content {
+            height: 500px;
+            overflow-y: auto;
+            padding: 20px;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            background: #111827;
+            color: #e5e7eb;
+        }
+
+        .log-entry {
+            margin-bottom: 8px;
+            padding: 8px;
+            border-radius: 4px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .log-entry:nth-child(odd) {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .timestamp {
+            color: #9ca3af;
+            font-size: 0.9em;
+            margin-right: 10px;
+        }
+
+        .success {
+            color: #10b981;
+        }
+
+        .error {
+            color: #ef4444;
+        }
+
+        .warning {
+            color: #f59e0b;
+        }
+
+        .info {
+            color: #3b82f6;
+        }
+
+        .highlight {
+            color: #f97316;
+            font-weight: bold;
+        }
+
+        .system {
+            color: #8b5cf6;
+        }
+
+        .data-creation {
+            color: #06b6d4;
+        }
+
+        .etl-process {
+            color: #ec4899;
+        }
+
+        .parsing {
+            color: #8b5cf6;
+        }
+
+        .transformation {
+            color: #6366f1;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .stats-bar {
+            display: flex;
+            gap: 30px;
+            padding: 15px 20px;
+            background: #f3f4f6;
+            border-top: 1px solid #e5e7eb;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 120px;
+        }
+
+        .stat-label {
+            color: #6b7280;
+            font-size: 0.9rem;
+        }
+
+        .stat-value {
+            color: #111827;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #6b7280;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: #111827;
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            color: #4b5563;
+        }
+
+        /* Scrollbar styling */
+        .stream-content::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .stream-content::-webkit-scrollbar-track {
+            background: #1f2937;
+        }
+
+        .stream-content::-webkit-scrollbar-thumb {
+            background: #4b5563;
+            border-radius: 4px;
+        }
+
+        .stream-content::-webkit-scrollbar-thumb:hover {
+            background: #6b7280;
+        }
+
+        .loading {
+            display: inline-block;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .download-section {
+            background: #f9fafb;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .download-section h3 {
+            color: #1a56db;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .download-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .download-btn {
+            background: #ffffff;
+            border: 1px solid #d1d5db;
+            color: #374151;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .download-btn:hover {
+            background: #f3f4f6;
+            border-color: #9ca3af;
+            transform: translateY(-1px);
+        }
+
+        .integration-section {
+            margin-top: 30px;
+            text-align: center;
+        }
+
+        .integration-info {
+            background: #f0f9ff;
+            border: 1px solid #bae6fd;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            color: #0369a1;
+        }
+
+        .integration-info h3 {
+            margin-bottom: 10px;
+            color: #0284c7;
+        }
+
+        .file-size {
+            color: #f59e0b;
+            font-size: 0.9em;
+        }
+
+        .completed {
+            color: #10b981;
+        }
+
+        .integration-button-container {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>KMRL Synthetic Data Pipeline</h1>
+            <p class="subtitle">Generate 6 realistic train datasets with ETL processing</p>
+        </header>
+
+        <div class="control-panel">
+            <button id="createDataBtn" class="btn btn-primary">
+                <i class="fas fa-database"></i> Create 6 Data Files
+            </button>
+            <!-- <button id="runETLBtn" class="btn btn-success" disabled>
+                <i class="fas fa-play-circle"></i> Run ETL Pipeline
+            </button> -->
+            <div class="status-indicator">
+                <div class="status-dot inactive" id="statusDot"></div>
+                <span id="statusText">Ready to create data</span>
+            </div>
+        </div>
+
+        <div class="stream-container">
+            <div class="stream-header">
+                <h2>
+                    <i class="fas fa-stream"></i> Live Data Creation Stream
+                </h2>
+                <div class="live-badge">
+                    <i class="fas fa-circle"></i>
+                    <span>LIVE</span>
+                </div>
+            </div>
+            
+            <div class="stream-content" id="streamContent">
+                <div class="empty-state">
+                    <i class="fas fa-database"></i>
+                    <h3>No Data Created Yet</h3>
+                    <p>Click "Create 6 Data Files" to generate synthetic datasets</p>
+                    <p style="margin-top: 20px; color: #9ca3af; font-size: 0.9rem;">
+                        Will create exactly 6 files: 3 CSV files and 3 text files
+                    </p>
+                </div>
+            </div>
+            
+            <div class="stats-bar">
+                <div class="stat-item">
+                    <span class="stat-label">Files Created</span>
+                    <span class="stat-value" id="filesCreated">0/6</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Total Records</span>
+                    <span class="stat-value" id="totalRecords">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Processing Time</span>
+                    <span class="stat-value" id="processingTime">0s</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Data Size</span>
+                    <span class="stat-value" id="dataSize">0 KB</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="download-section" id="downloadSection" style="display: none;">
+            <h3><i class="fas fa-download"></i> Download Generated Files</h3>
+            <p style="color: #6b7280; margin-bottom: 15px; font-size: 0.9rem;">
+                All 6 files have been created. Click below to download individual files.
+            </p>
+            <div class="download-options" id="downloadOptions">
+                <!-- Download buttons will be added here -->
+            </div>
+        </div>
+
+        <div class="integration-button-container">
+    <button id="goToIntegrationBtn" class="btn btn-integration">
+        <i class="fas fa-arrow-right"></i> Go to Data Integration
+    </button>
+</div>
+
+<script>
+document.getElementById('goToIntegrationBtn').addEventListener('click', function() {
+    window.location.href = 'data_integration.html';
+});
+</script>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const createDataBtn = document.getElementById('createDataBtn');
+        const runETLBtn = document.getElementById('runETLBtn');
+        const streamContent = document.getElementById('streamContent');
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        const filesCreated = document.getElementById('filesCreated');
+        const totalRecords = document.getElementById('totalRecords');
+        const processingTime = document.getElementById('processingTime');
+        const dataSize = document.getElementById('dataSize');
+        const downloadSection = document.getElementById('downloadSection');
+        const downloadOptions = document.getElementById('downloadOptions');
+        const goToIntegrationBtn = document.getElementById('goToIntegrationBtn');
+
+        // State
+        let isCreatingData = false;
+        let isRunningETL = false;
+        let startTime = null;
+        let filesCount = 0;
+        let recordsCount = 0;
+        let totalDataSize = 0;
+        let createdFiles = [];
+
+        // Initialize
+        updateStats();
+
+        // Button Event Listeners
+        createDataBtn.addEventListener('click', async () => {
+            if (isCreatingData) return;
+            
+            isCreatingData = true;
+            startTime = Date.now();
+            updateStatus('processing', 'Creating Data Files...');
+            createDataBtn.disabled = true;
+            createDataBtn.innerHTML = '<i class="fas fa-spinner loading"></i> Creating Files...';
+            
+            // Clear empty state if present
+            const emptyState = streamContent.querySelector('.empty-state');
+            if (emptyState) {
+                emptyState.remove();
+            }
+            
+            // Reset counters
+            filesCount = 0;
+            recordsCount = 0;
+            totalDataSize = 0;
+            createdFiles = [];
+            updateStats();
+            
+            // Add initial log
+            addLog("🚀 STARTING SYNTHETIC DATA CREATION", "system");
+            addLog("=".repeat(60), "timestamp");
+            addLog("Creating exactly 6 data files...", "info");
+            
+            // Create the 6 files
+            await createAllFiles();
+            
+            // Show download section
+            showDownloadSection();
+            
+            // Enable ETL button
+            runETLBtn.disabled = false;
+            
+            // Final update
+            isCreatingData = false;
+            updateStatus('ready', '6 Files Created');
+            createDataBtn.disabled = false;
+            createDataBtn.innerHTML = '<i class="fas fa-database"></i> Create 6 Data Files';
+        });
+
+        runETLBtn.addEventListener('click', async () => {
+            if (isRunningETL || isCreatingData) return;
+            
+            isRunningETL = true;
+            startTime = Date.now();
+            updateStatus('processing', 'Running ETL Pipeline...');
+            runETLBtn.disabled = true;
+            runETLBtn.innerHTML = '<i class="fas fa-spinner loading"></i> Running ETL...';
+            
+            // Run ETL pipeline
+            await runETLPipeline();
+            
+            // Final update
+            isRunningETL = false;
+            updateStatus('ready', 'ETL Complete');
+            runETLBtn.disabled = false;
+            runETLBtn.innerHTML = '<i class="fas fa-play-circle"></i> Run ETL Pipeline';
+        });
+
+        goToIntegrationBtn.addEventListener('click', () => {
+            addLog("🔄 Redirecting to Data Integration dashboard...", "info");
+            // In a real application, this would redirect to another page
+            alert("Redirecting to Data Integration page...\n\nIn a real application, this would navigate to the Data Integration dashboard where you can:\n\n1. View unified train models\n2. Analyze readiness scores\n3. Explore demo scenarios\n4. Generate reports\n5. Create schedules");
+        });
+
+        // Helper Functions
+        function updateStatus(state, text) {
+            statusDot.className = 'status-dot';
+            statusDot.classList.add(state);
+            statusText.textContent = text;
+        }
+
+        function addLog(message, type = "info") {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry`;
+            logEntry.innerHTML = `<span class="timestamp">[${timestamp}]</span> <span class="${type}">${message}</span>`;
+            
+            streamContent.appendChild(logEntry);
+            streamContent.scrollTop = streamContent.scrollHeight;
+        }
+
+        function updateStats() {
+            filesCreated.textContent = `${filesCount}/6`;
+            totalRecords.textContent = recordsCount.toLocaleString();
+            dataSize.textContent = `${Math.round(totalDataSize)} KB`;
+            
+            if (startTime) {
+                const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+                processingTime.textContent = `${elapsed}s`;
+            }
+        }
+
+        // Create exactly 6 files
+        async function createAllFiles() {
+            // 3 CSV Files
+            const csvFiles = [
+                { 
+                    name: "trainset.csv", 
+                    records: 25, 
+                    description: "Train inventory with status and location",
+                    size: 45,
+                    data: generateTrainSetCSV()
+                },
+                { 
+                    name: "fitness_certificates.csv", 
+                    records: 18, 
+                    description: "Department-wise fitness certificates",
+                    size: 32,
+                    data: generateFitnessCertificatesCSV()
+                },
+                { 
+                    name: "jobcards.csv", 
+                    records: 12, 
+                    description: "Maintenance job cards with criticality",
+                    size: 28,
+                    data: generateJobCardsCSV()
+                }
+            ];
+            
+            // 3 Text Files
+            const textFiles = [
+                { 
+                    name: "whatsapp_messages.txt", 
+                    lines: 15, 
+                    description: "Simulated WhatsApp alerts and messages",
+                    size: 15,
+                    data: generateWhatsAppMessages()
+                },
+                { 
+                    name: "stabling_logbook.txt", 
+                    lines: 20, 
+                    description: "Bay assignments and maintenance notes",
+                    size: 22,
+                    data: generateLogbook()
+                },
+                { 
+                    name: "supervisor_rules.txt", 
+                    lines: 10, 
+                    description: "Supervisor rules and constraints",
+                    size: 12,
+                    data: generateSupervisorRules()
+                }
+            ];
+            
+            // Create CSV files
+            addLog("\n📊 CREATING 3 CSV FILES", "system");
+            addLog("=".repeat(40), "timestamp");
+            
+            for (const file of csvFiles) {
+                await delay(600);
+                filesCount++;
+                recordsCount += file.records;
+                totalDataSize += file.size;
+                
+                createdFiles.push({
+                    name: file.name,
+                    type: 'csv',
+                    size: file.size,
+                    data: file.data,
+                    records: file.records
+                });
+                
+                addLog(`✓ Created ${file.name}`, "success");
+                addLog(`  ├── Records: ${file.records}`, "info");
+                addLog(`  ├── Size: ${file.size} KB`, "info");
+                addLog(`  └── ${file.description}`, "data-creation");
+                
+                updateStats();
+            }
+            
+            // Create Text files
+            addLog("\n📝 CREATING 3 TEXT FILES", "system");
+            addLog("=".repeat(40), "timestamp");
+            
+            for (const file of textFiles) {
+                await delay(500);
+                filesCount++;
+                totalDataSize += file.size;
+                
+                createdFiles.push({
+                    name: file.name,
+                    type: 'text',
+                    size: file.size,
+                    data: file.data,
+                    lines: file.lines
+                });
+                
+                addLog(`✓ Created ${file.name}`, "success");
+                addLog(`  ├── Lines: ${file.lines}`, "info");
+                addLog(`  ├── Size: ${file.size} KB`, "info");
+                addLog(`  └── ${file.description}`, "data-creation");
+                
+                updateStats();
+            }
+            
+            // Show summary
+            addLog("\n" + "=".repeat(60), "timestamp");
+            addLog("📈 CREATION SUMMARY", "system");
+            addLog("=".repeat(60), "timestamp");
+            
+            const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+            addLog(`✅ Created ${filesCount} files successfully`, "success");
+            addLog(`✅ Generated ${recordsCount} total records`, "success");
+            addLog(`✅ Total data size: ${Math.round(totalDataSize)} KB`, "success");
+            addLog(`⏱️  Processing time: ${elapsed} seconds`, "info");
+            
+            addLog("\n" + "=".repeat(60), "timestamp");
+            addLog("🎉 ALL 6 FILES CREATED SUCCESSFULLY!", "highlight");
+            addLog("=".repeat(60), "timestamp");
+            addLog("▶️ Ready to run ETL pipeline", "info");
+        }
+
+        async function runETLPipeline() {
+            addLog("\n" + "=".repeat(60), "timestamp");
+            addLog("🔄 STARTING ETL PIPELINE", "etl-process");
+            addLog("=".repeat(60), "timestamp");
+            
+            // Step 1: Parsing
+            addLog("\n📖 PARSING PHASE", "parsing");
+            addLog("=".repeat(40), "timestamp");
+            
+            await delay(800);
+            addLog("✓ Parsing trainset.csv...", "success");
+            await delay(600);
+            addLog("  └── Found 25 train records", "info");
+            
+            await delay(500);
+            addLog("✓ Parsing fitness_certificates.csv...", "success");
+            await delay(400);
+            addLog("  └── Found 18 certificate records", "info");
+            
+            await delay(500);
+            addLog("✓ Parsing jobcards.csv...", "success");
+            await delay(400);
+            addLog("  └── Found 12 job cards", "info");
+            
+            await delay(400);
+            addLog("✓ Parsing text files...", "success");
+            await delay(300);
+            addLog("  └── Extracted 45 messages and rules", "info");
+            
+            // Step 2: Transformation
+            addLog("\n🔄 TRANSFORMATION PHASE", "transformation");
+            addLog("=".repeat(40), "timestamp");
+            
+            await delay(700);
+            addLog("✓ Merging fitness certificates into train models...", "success");
+            
+            await delay(600);
+            addLog("✓ Merging job cards data...", "success");
+            
+            await delay(600);
+            addLog("✓ Processing WhatsApp alerts...", "success");
+            
+            await delay(500);
+            addLog("✓ Applying supervisor rules...", "success");
+            
+            await delay(500);
+            addLog("✓ Calculating readiness scores...", "success");
+            
+            // Step 3: Demo scenarios
+            addLog("\n🎯 DEMO SCENARIOS IDENTIFIED", "warning");
+            addLog("=".repeat(40), "timestamp");
+            
+            await delay(500);
+            addLog("• Certificate crisis: Trains 03, 07, 12", "warning");
+            
+            await delay(400);
+            addLog("• Maintenance emergency: Trains 05, 09, 14", "warning");
+            
+            await delay(400);
+            addLog("• Branding urgency: Trains 02, 08, 11", "warning");
+            
+            await delay(400);
+            addLog("• Cleaning backlog: Trains 04, 10, 13", "warning");
+            
+            // Step 4: Results
+            addLog("\n📊 ETL RESULTS", "info");
+            addLog("=".repeat(40), "timestamp");
+            
+            await delay(500);
+            addLog("✓ Created 25 unified train models", "success");
+            
+            await delay(400);
+            addLog("✓ Readiness scores calculated (0-100 scale)", "success");
+            
+            await delay(400);
+            addLog("✓ Identified 8 trains with urgent issues", "warning");
+            
+            await delay(400);
+            addLog("✓ 17 trains ready for service", "success");
+            
+            await delay(400);
+            addLog("✓ Generated JSON output file", "success");
+            
+            // Final summary
+            addLog("\n" + "=".repeat(60), "timestamp");
+            addLog("✅ ETL PIPELINE COMPLETED SUCCESSFULLY", "highlight");
+            addLog("=".repeat(60), "timestamp");
+            
+            const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+            addLog(`⏱️  Total ETL time: ${elapsed} seconds`, "info");
+            addLog("🎯 Ready for Data Integration phase", "system");
+        }
+
+        function showDownloadSection() {
+            downloadSection.style.display = 'block';
+            downloadOptions.innerHTML = '';
+            
+            createdFiles.forEach(file => {
+                const btn = document.createElement('button');
+                btn.className = 'download-btn';
+                btn.innerHTML = `
+                    <i class="fas fa-${file.type === 'csv' ? 'file-csv' : 'file-alt'}"></i>
+                    <span>${file.name}</span>
+                    <span style="margin-left: auto; font-size: 0.8em; color: #6b7280;">
+                        ${file.size} KB
+                    </span>
+                `;
+                
+                btn.addEventListener('click', () => {
+                    downloadFile(file.name, file.data, file.type);
+                });
+                
+                downloadOptions.appendChild(btn);
+            });
+        }
+
+        function downloadFile(filename, content, type) {
+            const blob = new Blob([content], { type: type === 'csv' ? 'text/csv' : 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            addLog(`⬇️  Downloaded: ${filename}`, "success");
+        }
+
+        // Data Generation Functions
+        function generateTrainSetCSV() {
+            let csv = "train_id,depot_id,odometer_km,accumulated_km_week,status,last_service_date,last_cleaned_time,current_location\n";
+            
+            for (let i = 1; i <= 25; i++) {
+                const trainId = i.toString().padStart(2, '0');
+                const depotId = ['DEP1', 'DEP2', 'DEP3'][Math.floor(Math.random() * 3)];
+                const odometer = 10000 + Math.floor(Math.random() * 50000);
+                const accumulated = Math.floor(Math.random() * 1000);
+                const status = ['in_service', 'in_depot', 'maintenance'][Math.floor(Math.random() * 3)];
+                const lastService = `2024-0${Math.floor(Math.random() * 9) + 1}-${Math.floor(Math.random() * 28) + 1}`;
+                const lastCleaned = `2024-0${Math.floor(Math.random() * 9) + 1}-${Math.floor(Math.random() * 28) + 1}`;
+                const location = `Bay${['A', 'B', 'C'][Math.floor(Math.random() * 3)]}${Math.floor(Math.random() * 20) + 1}`;
+                
+                csv += `${trainId},${depotId},${odometer},${accumulated},${status},${lastService},${lastCleaned},${location}\n`;
+            }
+            
+            return csv;
+        }
+
+        function generateFitnessCertificatesCSV() {
+            let csv = "train_id,department,status,valid_to,remarks\n";
+            const departments = ['rolling_stock', 'signalling', 'telecom'];
+            const statuses = ['valid', 'expired', 'warning'];
+            
+            for (let i = 1; i <= 18; i++) {
+                const trainId = (Math.floor(Math.random() * 25) + 1).toString().padStart(2, '0');
+                const dept = departments[Math.floor(Math.random() * 3)];
+                const status = statuses[Math.floor(Math.random() * 3)];
+                const validTo = `2024-${Math.floor(Math.random() * 12) + 1}-${Math.floor(Math.random() * 28) + 1}`;
+                const remarks = status === 'valid' ? 'OK' : 'Needs review';
+                
+                csv += `${trainId},${dept},${status},${validTo},${remarks}\n`;
+            }
+            
+            return csv;
+        }
+
+        function generateJobCardsCSV() {
+            let csv = "jobcard_id,train_id,work_type,status,criticality_level,blocks_service,estimated_completion_time\n";
+            const workTypes = ['brake_repair', 'hvac_maintenance', 'door_mechanism', 'paint_job', 'cleaning'];
+            
+            for (let i = 1; i <= 12; i++) {
+                const jobId = `JC${i.toString().padStart(3, '0')}`;
+                const trainId = (Math.floor(Math.random() * 25) + 1).toString().padStart(2, '0');
+                const workType = workTypes[Math.floor(Math.random() * 5)];
+                const status = ['open', 'in_progress', 'completed'][Math.floor(Math.random() * 3)];
+                const criticality = Math.floor(Math.random() * 5) + 1;
+                const blocksService = Math.random() > 0.7 ? 'TRUE' : 'FALSE';
+                const estimatedHours = (Math.random() * 24).toFixed(1);
+                
+                csv += `${jobId},${trainId},${workType},${status},${criticality},${blocksService},${estimatedHours}\n`;
+            }
+            
+            return csv;
+        }
+
+        function generateWhatsAppMessages() {
+            let text = "WhatsApp Messages - KMRL Operations\n";
+            text += "=".repeat(40) + "\n\n";
+            
+            const messages = [
+                "18:45 - Kumar: Train 15 brake issue, needs immediate attention",
+                "19:30 - Supervisor: Train 03 HVAC not working, blocks service",
+                "20:15 - Maintenance: Train 07 cleaning completed",
+                "21:00 - Branding Team: Train 02 Coca-Cola ads need 45hrs exposure",
+                "22:30 - Operations: Bay A12 occupied, Train 11 delayed",
+                "23:45 - Safety: Train 05 door mechanism faulty",
+                "00:30 - Kumar: Train 09 branding hours completed",
+                "01:15 - Supervisor: Train 14 needs certificate renewal",
+                "02:00 - Maintenance: All cleaning bays occupied",
+                "03:30 - Operations: Train 08 ready for service",
+                "04:45 - Branding: Train 12 Pepsi campaign urgent",
+                "06:00 - Safety: Train 01 inspection passed",
+                "07:30 - Kumar: Train 06 maintenance completed",
+                "08:15 - Supervisor: Bay C05 available for Train 04",
+                "09:00 - Operations: Morning shift started"
+            ];
+            
+            return text + messages.join('\n');
+        }
+
+        function generateLogbook() {
+            let text = "Stabling Logbook - KMRL Depot\n";
+            text += "=".repeat(40) + "\n\n";
+            
+            for (let i = 1; i <= 20; i++) {
+                const bay = `Bay${['A', 'B', 'C'][Math.floor(Math.random() * 3)]}${Math.floor(Math.random() * 20) + 1}`;
+                const trainId = (Math.floor(Math.random() * 25) + 1).toString().padStart(2, '0');
+                const notes = ['needs cleaning', 'certificate check', 'maintenance complete', 'branding applied', 'ready for service'][Math.floor(Math.random() * 5)];
+                
+                text += `${bay}: Train ${trainId} (${notes})\n`;
+            }
+            
+            return text;
+        }
+
+        function generateSupervisorRules() {
+            let text = "Supervisor Rules & Heuristics\n";
+            text += "=".repeat(40) + "\n\n";
+            
+            const rules = [
+                "Never run Train 03 and Train 07 together due to coupling issues",
+                "Train 05 certificate expires soon - prioritize",
+                "Coca-Cola branding on Train 02 is critical - ensure 40hrs/week",
+                "Always keep 2 trains on standby during peak hours",
+                "Train 08 and Train 12 cannot be in same bay",
+                "Pepsi campaign on Train 11 needs priority this week",
+                "Train 14 requires IBL maintenance - do not schedule for service",
+                "Samsung branding on Train 09 deadline approaching",
+                "Minimum 3 trains must be available during morning rush",
+                "Train 01 needs telecom certificate renewal urgently"
+            ];
+            
+            return text + rules.join('\n');
+        }
+
+        function delay(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+    </script>
+</body>
+</html>

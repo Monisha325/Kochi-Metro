@@ -10,7 +10,54 @@ body {
     align-items: center;
     background-color: #e0f7fa; /* Light blue applied to both pages */
 }
+/* Add these styles to your existing styles.css file */
 
+.select-group {
+    margin-bottom: 20px;
+}
+
+.select-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 500;
+    color: #333;
+}
+
+.select-group select {
+    width: 100%;
+    padding: 12px 15px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 16px;
+    background-color: white;
+    transition: border-color 0.3s ease;
+}
+
+.select-group select:focus {
+    outline: none;
+    border-color: #007bff;
+}
+
+.role-hint {
+    font-size: 12px;
+    color: #666;
+    margin-top: 5px;
+    font-style: italic;
+}
+
+.credentials-hint {
+    margin-top: 20px;
+    padding: 15px;
+    background-color: #f8f9fa;
+    border-radius: 8px;
+    font-size: 12px;
+    color: #666;
+    border-left: 4px solid #007bff;
+}
+
+.credentials-hint strong {
+    color: #333;
+}
 /* Homepage specific styles */
 .top-header {
     background-color: #3498db;

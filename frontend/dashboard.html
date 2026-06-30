@@ -247,11 +247,14 @@
 
     <!-- Navigation -->
     <nav class="navbar navbar-expand-lg navbar-dark">
-        <div class="container">
-            <a class="navbar-brand" href="#">
+        <div class="container d-flex justify-content-between align-items-center">
+            <a class="navbar-brand mb-0" href="#">
                 <i class="fas fa-subway me-2"></i>
                 Kochi Metro - Intelligent Operations Dashboard
             </a>
+            <button class="btn btn-outline-light btn-sm" onclick="logout()">
+                <i class="fas fa-sign-out-alt me-1"></i>Logout
+            </button>
         </div>
     </nav>
 
@@ -307,9 +310,14 @@
                         </a>
                     </div>
                     <div class="col-md-4">
-                        <button id="predictiveAnalysis" class="btn btn-analysis btn-lg w-100">
+                        <a href="predictiveAnalysis.html" class="btn btn-analysis btn-lg w-100">
                             <i class="fas fa-chart-line me-2"></i>Predictive & Perspective Analysis
-                        </button>
+                        </a>
+                    </div>
+                    <div class="col-md-4">
+                        <a href="What.html" class="btn btn-analysis btn-lg w-100">
+                            <i class="fas fa-chart-line me-2"></i>What-If Analysis
+                        </a>
                     </div>
                 </div>
             </div>
@@ -515,8 +523,37 @@
 
         function getApiBase() {
             return window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-                ? 'http://localhost:8000'
+                ? 'http://localhost:3009'
                 : 'https://your-deployed-api-url.com';
+        }
+
+        // Require a logged-in session before this page does anything.
+        (function enforceAuth() {
+            if (sessionStorage.getItem('isLoggedIn') !== 'true' || !sessionStorage.getItem('authToken')) {
+                window.location.href = 'login.html';
+            }
+        })();
+
+        function getAuthToken() {
+            return sessionStorage.getItem('authToken');
+        }
+
+        async function apiFetch(url, options = {}) {
+            const token = getAuthToken();
+            const headers = Object.assign({}, options.headers || {}, token ? { 'Authorization': `Bearer ${token}` } : {});
+            const response = await fetch(url, Object.assign({}, options, { headers }));
+            if (response.status === 401) {
+                sessionStorage.clear();
+                window.location.href = 'login.html';
+            }
+            return response;
+        }
+
+        function logout() {
+            apiFetch(`${getApiBase()}/logout`, { method: 'POST' }).finally(() => {
+                sessionStorage.clear();
+                window.location.href = 'login.html';
+            });
         }
 
         // Health Score Calculation System
@@ -669,7 +706,7 @@
 
             try {
                 const API_BASE = getApiBase();
-                const response = await fetch(`${API_BASE}/trains`);
+                const response = await apiFetch(`${API_BASE}/trains`);
 
                 if (response.ok) {
                     statusElement.className = 'badge bg-success';
@@ -691,7 +728,7 @@
         async function loadTrainData() {
             try {
                 const API_BASE = getApiBase();
-                const response = await fetch(`${API_BASE}/trains`);
+                const response = await apiFetch(`${API_BASE}/trains`);
                 const data = await response.json();
                 logApiCall(`${API_BASE}/trains`, { method: 'GET' }, response, data);
 
@@ -713,7 +750,7 @@
         async function loadOverrides() {
             try {
                 const API_BASE = getApiBase();
-                const response = await fetch(`${API_BASE}/overrides`);
+                const response = await apiFetch(`${API_BASE}/overrides`);
                 const data = await response.json();
                 logApiCall(`${API_BASE}/overrides`, { method: 'GET' }, response, data);
 
@@ -778,7 +815,7 @@
                 const API_BASE = getApiBase();
                 const requestBody = JSON.stringify({ train_id: trainId, action: action, force: force });
 
-                const response = await fetch(`${API_BASE}/override`, {
+                const response = await apiFetch(`${API_BASE}/override`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: requestBody
@@ -810,7 +847,7 @@
         async function removeOverride(trainId) {
             try {
                 const API_BASE = getApiBase();
-                const response = await fetch(`${API_BASE}/override/${encodeURIComponent(trainId)}`, {
+                const response = await apiFetch(`${API_BASE}/override/${encodeURIComponent(trainId)}`, {
                     method: 'DELETE'
                 });
                 const data = await response.json();
@@ -945,7 +982,7 @@
             try {
                 // Get ML recommendations from backend
                 const API_BASE = getApiBase();
-                const mlResponse = await fetch(`${API_BASE}/ml-recommendations`, {
+                const mlResponse = await apiFetch(`${API_BASE}/ml-recommendations`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -1455,7 +1492,7 @@
 
                 const requestBody = JSON.stringify(payload);
 
-                const response = await fetch(`${API_BASE}/optimize`, {
+                const response = await apiFetch(`${API_BASE}/optimize`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: requestBody

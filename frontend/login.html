@@ -4,114 +4,585 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>KMRL Login</title>
-    <link rel="stylesheet" href="styles.css">
+    <style>
+        /* Basic reset */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f5f5f5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        /* Language Switcher */
+        .language-switcher {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+            z-index: 1000;
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .lang-btn {
+            padding: 8px 15px;
+            border: 1px solid #007bff;
+            background: white;
+            color: #007bff;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .lang-btn.active {
+            background: #007bff;
+            color: white;
+        }
+        
+        .lang-btn:hover {
+            background: #f0f8ff;
+        }
+        
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .logo {
+            width: 80px;
+            height: 80px;
+            background-color: #007bff;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            margin: 0 auto 20px;
+        }
+        
+        .header h1 {
+            color: #333;
+            margin-bottom: 5px;
+            font-size: 28px;
+        }
+        
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        /* Login Box */
+        .login-box {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 500px;
+        }
+        
+        .login-box h2 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 25px;
+            font-size: 24px;
+        }
+        
+        /* Form Elements */
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+        
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #007bff;
+            box-shadow: 0 0 0 2px rgba(0,123,255,0.1);
+        }
+        
+        .error-message {
+            color: #dc3545;
+            font-size: 14px;
+            margin-top: 5px;
+            display: none;
+        }
+        
+        /* Button */
+        .login-btn {
+            width: 100%;
+            padding: 14px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        
+        .login-btn:hover {
+            background: #0056b3;
+        }
+        
+        /* Forgot Password */
+        .forgot-password {
+            text-align: center;
+            margin-top: 15px;
+        }
+        
+        .forgot-password a {
+            color: #007bff;
+            text-decoration: none;
+            font-size: 14px;
+        }
+        
+        .forgot-password a:hover {
+            text-decoration: underline;
+        }
+        
+        /* Demo Credentials */
+        .demo-credentials {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #007bff;
+        }
+        
+        .demo-credentials h4 {
+            color: #666;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+        
+        .credential-item {
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .credential-item .role {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .credential-item .username,
+        .credential-item .password {
+            color: #666;
+            font-size: 12px;
+        }
+        
+        .demo-note {
+            font-size: 12px;
+            color: #999;
+            font-style: italic;
+            text-align: center;
+            margin-top: 10px;
+        }
+        
+        /* Current Language Indicator */
+        .current-lang {
+            text-align: center;
+            margin: 10px 0;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 400px;
+            width: 90%;
+            text-align: center;
+        }
+        
+        .modal-content h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+        
+        .modal-content p {
+            margin-bottom: 20px;
+            color: #666;
+        }
+        
+        .modal-btn {
+            padding: 10px 30px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+    </style>
 </head>
-<body> 
-    <div class="login-wrapper">
-        <div class="login-header-logo">
-            <img src="logo.jpg" alt="Kochi Metro Logo">
-            <div class="header-text-group">
-                <h1>KMPAS</h1>
-                <p>Kochi Metro Planner And Scheduling</p>
-            </div>
-        </div>
-
-        <div class="login-box-new">
-            <h2>Login to Your Account</h2>
-            <form id="loginForm">
-                <div class="input-group">
-                    <label for="username">Username</label>
-                    <input type="text" id="username" placeholder="Enter your username" required>
-                    <div class="error-message" id="usernameError"></div>
-                </div>
-                <div class="input-group">
-                    <label for="password">Password</label>
-                    <input type="password" id="password" placeholder="Enter your password" required>
-                    <div class="error-message" id="passwordError"></div>
-                </div>
-                <button type="submit" class="create-account-button">Login</button>
-            </form>
-            <p class="forgot-password"><a href="#">Forgot Password?</a></p>
-        </div>
+<body>
+    <!-- Language Switcher - Only English and Malayalam -->
+    <div class="language-switcher">
+        <button class="lang-btn active" data-lang="en">English</button>
+        <button class="lang-btn" data-lang="ml">മലയാളം</button>
     </div>
-    
+
+    <!-- Header -->
+    <div class="header">
+        <div class="logo">KM</div>
+        <h1 data-en="KMPAS" data-ml="കെഎംപിഎഎസ്">KMPAS</h1>
+        <p data-en="Kochi Metro Planner And Scheduling" data-ml="കൊച്ചി മെട്രോ പ്ലാനർ ആൻഡ് ഷെഡ്യൂളിംഗ്">Kochi Metro Planner And Scheduling</p>
+    </div>
+
+    <!-- Login Box -->
+    <div class="login-box">
+        <h2 data-en="Login to Your Account" data-ml="നിങ്ങളുടെ അക്കൗണ്ടിലേക്ക് ലോഗിൻ ചെയ്യുക">Login to Your Account</h2>
+        
+        <form id="loginForm">
+            <!-- Username -->
+            <div class="form-group">
+                <label for="username" data-en="Username" data-ml="യൂസർനാമം">Username</label>
+                <input type="text" id="username" placeholder="Enter your username" required>
+                <div class="error-message" id="usernameError"></div>
+            </div>
+
+            <!-- Password -->
+            <div class="form-group">
+                <label for="password" data-en="Password" data-ml="പാസ്‌വേഡ്">Password</label>
+                <input type="password" id="password" placeholder="Enter your password" required>
+                <div class="error-message" id="passwordError"></div>
+            </div>
+
+            <!-- Role -->
+            <div class="form-group">
+                <label for="role" data-en="Select Your Role" data-ml="നിങ്ങളുടെ പങ്ക് തിരഞ്ഞെടുക്കുക">Select Your Role</label>
+                <select id="role" required>
+                    <option value="" disabled selected data-en="Select your role" data-ml="നിങ്ങളുടെ പങ്ക് തിരഞ്ഞെടുക്കുക">Select your role</option>
+                    <option value="administrator" data-en="Administrator" data-ml="അഡ്മിനിസ്ട്രേറ്റർ">Administrator</option>
+                    <option value="trainmechanic" data-en="Train Mechanic" data-ml="ട്രെയിൻ മെക്കാനിക്">Train Mechanic</option>
+                    <option value="maintenanceengineer" data-en="Maintenance Engineer" data-ml="റക്ഷണം എൻജിനീയർ">Maintenance Engineer</option>
+                    <option value="operationsmanager" data-en="Operations Manager" data-ml="ഓപ്പറേഷൻസ് മാനേജർ">Operations Manager</option>
+                    <option value="stationstaff" data-en="Station Staff" data-ml="സ്റ്റേഷൻ സ്റ്റാഫ്">Station Staff</option>
+                    <option value="cleaningteam" data-en="Cleaning Team" data-ml="ക്ലീനിംഗ് ടീം">Cleaning Team</option>
+                    <option value="telecomengineer" data-en="Telecom Engineer" data-ml="ടെലികോം എൻജിനീയർ">Telecom Engineer</option>
+                    <option value="signallingengineer" data-en="Signalling Engineer" data-ml="സിഗ്നലിംഗ് എൻജിനീയർ">Signalling Engineer</option>
+                    <option value="rollingstockengineer" data-en="Rolling Stock Engineer" data-ml="റോളിംഗ് സ്റ്റോക്ക് എൻജിനീയർ">Rolling Stock Engineer</option>
+                    <option value="brandingteam" data-en="Branding Team" data-ml="ബ്രാൻഡിംഗ് ടീം">Branding Team</option>
+                    <option value="shuntingteam" data-en="Shunting Team" data-ml="ഷണ്ടിംഗ് ടീം">Shunting Team</option>
+                    <option value="occsupervisor" data-en="OCC Supervisor" data-ml="ഒസിസി സൂപ്പർവൈസർ">OCC Supervisor</option>
+                </select>
+                <div class="error-message" id="roleError"></div>
+            </div>
+
+            <!-- Email -->
+            <div class="form-group">
+                <label for="email" data-en="Email Address" data-ml="ഇമെയിൽ വിലാസം">Email Address</label>
+                <input type="email" id="email" placeholder="Enter your registered email" required>
+                <div class="error-message" id="emailError"></div>
+            </div>
+
+            <!-- OTP -->
+            <div class="form-group">
+                <label for="otp" data-en="OTP (One-Time Password)" data-ml="OTP (വൺ-ടൈം പാസ്‌വേഡ്)">OTP (One-Time Password)</label>
+                <input type="text" id="otp" placeholder="Enter OTP received in email" required>
+                <div class="error-message" id="otpError"></div>
+            </div>
+
+            <!-- Current Language -->
+            <div class="current-lang" data-en="Current Language: English" data-ml="നിലവിലെ ഭാഷ: മലയാളം">Current Language: English</div>
+
+            <!-- Submit Button -->
+            <button type="submit" class="login-btn" data-en="Login" data-ml="ലോഗിൻ">Login</button>
+        </form>
+
+        <!-- Forgot Password -->
+        <p class="forgot-password">
+            <a href="#" data-en="Forgot Password?" data-ml="പാസ്‌വേഡ് മറന്നുപോയോ?">Forgot Password?</a>
+        </p>
+
+        <div class="demo-note" data-en="Note: Email and OTP fields are dummy and accept any valid-format input for this prototype." data-ml="കുറിപ്പ്: ഈ പ്രോട്ടോടൈപ്പിൽ ഇമെയിൽ, OTP ഫീൽഡുകൾ ഡമ്മി ആണ്, ഏത് സാധുവായ ഇൻപുട്ടും സ്വീകരിക്കും.">Note: Email and OTP fields are dummy and accept any valid-format input for this prototype.</div>
+    </div>
+
+    <!-- Access Denied Modal -->
     <div class="modal" id="authModal">
         <div class="modal-content">
-            <h3>Access Denied</h3>
-            <p>You are not authorized to access this website. Only authorized KMRL personnel can log in.</p>
-            <button class="modal-button" id="modalOkButton">OK</button>
+            <h3 data-en="Access Denied" data-ml="പ്രവേശനം നിഷേധിച്ചു">Access Denied</h3>
+            <p data-en="You are not authorized to access this website. Only authorized KMRL personnel can log in." data-ml="ഈ വെബ്‌സൈറ്റ് ആക്‌സസ്സ് ചെയ്യാൻ നിങ്ങൾക്ക് അനുവാദമില്ല. അധികൃത KMRL ഉദ്യോഗസ്ഥർക്ക് മാത്രമേ ലോഗിൻ ചെയ്യാൻ കഴിയൂ.">You are not authorized to access this website. Only authorized KMRL personnel can log in.</p>
+            <button class="modal-btn" id="modalOkButton" data-en="OK" data-ml="ശരി">OK</button>
         </div>
     </div>
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
+            console.log('Page loaded successfully');
+            
+            // Get DOM elements
             const loginForm = document.getElementById('loginForm');
             const authModal = document.getElementById('authModal');
             const modalOkButton = document.getElementById('modalOkButton');
             const usernameError = document.getElementById('usernameError');
             const passwordError = document.getElementById('passwordError');
+            const roleError = document.getElementById('roleError');
+            const emailError = document.getElementById('emailError');
+            const otpError = document.getElementById('otpError');
+            const langButtons = document.querySelectorAll('.lang-btn');
             
-            // Define valid users
-            const validUsers = {
-                'admin1': 'admin1_@123',
-                'admin2': 'admin2_@456'
-            };
+            // Current language - default to English
+            let currentLang = localStorage.getItem('preferredLanguage') || 'en';
+            console.log('Current language:', currentLang);
+
+            function getApiBase() {
+                return (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+                    ? 'http://localhost:3009'
+                    : 'https://your-deployed-api-url.com';
+            }
             
-            // Handle form submission
-            loginForm.addEventListener('submit', function(e) {
-                e.preventDefault();
+            // Function to change language
+            function changeLanguage(lang) {
+                console.log('Changing language to:', lang);
+                currentLang = lang;
                 
-                // Reset error messages
-                usernameError.style.display = 'none';
-                passwordError.style.display = 'none';
+                // Update active button
+                langButtons.forEach(btn => {
+                    if (btn.dataset.lang === lang) {
+                        btn.classList.add('active');
+                    } else {
+                        btn.classList.remove('active');
+                    }
+                });
                 
-                const username = document.getElementById('username').value.trim();
-                const password = document.getElementById('password').value;
+                // Update all text elements with data attributes
+                document.querySelectorAll('[data-en]').forEach(element => {
+                    // Get the text for the current language
+                    const text = element.getAttribute(`data-${lang}`);
+                    if (text) {
+                        // Check if element is input/textarea for placeholder
+                        if (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA') {
+                            element.placeholder = text;
+                        } 
+                        // Check if element is option in select
+                        else if (element.tagName === 'OPTION') {
+                            element.textContent = text;
+                        }
+                        // For all other elements
+                        else {
+                            element.textContent = text;
+                        }
+                    }
+                });
                 
-                // Check if username exists
-                if (!validUsers.hasOwnProperty(username)) {
-                    usernameError.textContent = 'Invalid username';
-                    usernameError.style.display = 'block';
-                    return;
-                }
+                // Update html lang attribute
+                document.documentElement.lang = lang;
                 
-                // Check if password is correct for the username
-                if (validUsers[username] !== password) {
-                    passwordError.textContent = 'Incorrect password';
-                    passwordError.style.display = 'block';
-                    return;
-                }
+                // Update page title
+                const titles = {
+                    en: 'KMRL Login',
+                    ml: 'കെഎംആർഎൽ ലോഗിൻ'
+                };
+                document.title = titles[lang] || titles.en;
                 
-                // If credentials are correct, redirect to homepage
-                window.location.href = 'homepage.html';
+                // Store language preference
+                localStorage.setItem('preferredLanguage', lang);
+                
+                console.log('Language changed successfully to:', lang);
+            }
+            
+            // Add click events to language buttons
+            langButtons.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const lang = this.getAttribute('data-lang');
+                    changeLanguage(lang);
+                });
             });
             
+            // Initialize language
+            changeLanguage(currentLang);
+            
+            // Pre-fill some fields for testing
+            document.getElementById('email').value = 'test@example.com';
+            document.getElementById('otp').value = '123456';
+            
+            // Handle form submission
+            loginForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                console.log('Form submitted');
+                
+                // Reset error messages
+                [usernameError, passwordError, roleError, emailError, otpError].forEach(error => {
+                    error.style.display = 'none';
+                    error.textContent = '';
+                });
+                
+                // Get form values
+                const username = document.getElementById('username').value.trim().toLowerCase();
+                const password = document.getElementById('password').value;
+                const role = document.getElementById('role').value;
+                const email = document.getElementById('email').value.trim();
+                const otp = document.getElementById('otp').value.trim();
+                
+                console.log('Form values:', { username, password, role, email, otp });
+                
+                // Validation
+                let isValid = true;
+                
+                // Email validation
+                if (!email) {
+                    emailError.textContent = currentLang === 'en' ? 'Please enter email address' :
+                                           'ദയവായി ഇമെയിൽ വിലാസം നൽകുക';
+                    emailError.style.display = 'block';
+                    isValid = false;
+                } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                    emailError.textContent = currentLang === 'en' ? 'Please enter valid email' :
+                                           'ദയവായി സാധുവായ ഇമെയിൽ നൽകുക';
+                    emailError.style.display = 'block';
+                    isValid = false;
+                }
+                
+                // OTP validation
+                if (!otp) {
+                    otpError.textContent = currentLang === 'en' ? 'Please enter OTP' :
+                                          'ദയവായി OTP നൽകുക';
+                    otpError.style.display = 'block';
+                    isValid = false;
+                } else if (otp.length < 4) {
+                    otpError.textContent = currentLang === 'en' ? 'OTP must be at least 4 digits' :
+                                          'OTP കുറഞ്ഞത് 4 അക്കങ്ങൾ ആയിരിക്കണം';
+                    otpError.style.display = 'block';
+                    isValid = false;
+                }
+                
+                // Username validation
+                if (!username) {
+                    usernameError.textContent = currentLang === 'en' ? 'Please enter username' :
+                                               'ദയവായി ഉപയോക്തൃനാമം നൽകുക';
+                    usernameError.style.display = 'block';
+                    isValid = false;
+                }
+                
+                // Password validation
+                if (!password) {
+                    passwordError.textContent = currentLang === 'en' ? 'Please enter password' :
+                                               'ദയവായി പാസ്‌വേഡ് നൽകുക';
+                    passwordError.style.display = 'block';
+                    isValid = false;
+                }
+                
+                // Role validation
+                if (!role) {
+                    roleError.textContent = currentLang === 'en' ? 'Please select your role' :
+                                           'ദയവായി നിങ്ങളുടെ പങ്ക് തിരഞ്ഞെടുക്കുക';
+                    roleError.style.display = 'block';
+                    isValid = false;
+                }
+                
+                if (!isValid) {
+                    console.log('Form validation failed');
+                    return;
+                }
+                
+                // Authenticate against the backend (passwords are never checked client-side)
+                const submitBtn = loginForm.querySelector('.login-btn');
+                submitBtn.disabled = true;
+
+                try {
+                    const response = await fetch(`${getApiBase()}/login`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ username, password })
+                    });
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        passwordError.textContent = currentLang === 'en' ? 'Incorrect username or password' :
+                                                   'തെറ്റായ ഉപയോക്തൃനാമം അല്ലെങ്കിൽ പാസ്‌വേഡ്';
+                        passwordError.style.display = 'block';
+                        return;
+                    }
+
+                    // Check the selected role matches the account's actual role
+                    if (data.role !== role) {
+                        roleError.textContent = currentLang === 'en' ? `This account has the ${data.name} role` :
+                                               `ഈ അക്കൗണ്ടിന് ${data.name} പങ്ക് ഉണ്ട്`;
+                        roleError.style.display = 'block';
+                        return;
+                    }
+
+                    // Store session info (the token is what actually authorizes API calls)
+                    sessionStorage.setItem('isLoggedIn', 'true');
+                    sessionStorage.setItem('authToken', data.token);
+                    sessionStorage.setItem('username', username);
+                    sessionStorage.setItem('role', data.role);
+                    sessionStorage.setItem('name', data.name);
+                    sessionStorage.setItem('fullName', data.name);
+                    sessionStorage.setItem('language', currentLang);
+                    sessionStorage.setItem('loginTime', new Date().toISOString());
+
+                    window.location.href = data.dashboard;
+                } catch (err) {
+                    console.error('Login request failed:', err);
+                    passwordError.textContent = currentLang === 'en' ?
+                        'Could not reach the server. Is the backend running?' :
+                        'സെർവറുമായി ബന്ധപ്പെടാൻ കഴിഞ്ഞില്ല. ബാക്കെൻഡ് പ്രവർത്തിക്കുന്നുണ്ടോ?';
+                    passwordError.style.display = 'block';
+                } finally {
+                    submitBtn.disabled = false;
+                }
+            });
+
             // Handle modal OK button
             modalOkButton.addEventListener('click', function() {
                 authModal.style.display = 'none';
-                // Clear the form
-                document.getElementById('username').value = '';
-                document.getElementById('password').value = '';
-            });
-            
-            // Show modal for unauthorized access attempts
-            let failedAttempts = 0;
-            
-            loginForm.addEventListener('submit', function(e) {
-                const username = document.getElementById('username').value.trim();
-                const password = document.getElementById('password').value;
-                
-                if (!validUsers.hasOwnProperty(username) || validUsers[username] !== password) {
-                    failedAttempts++;
-                    
-                    if (failedAttempts >= 3) {
-                        e.preventDefault();
-                        authModal.style.display = 'flex';
-                        failedAttempts = 0; // Reset after showing modal
-                    }
-                } else {
-                    failedAttempts = 0; // Reset on successful login
-                }
+                // Reset form
+                loginForm.reset();
+                document.getElementById('email').value = 'test@example.com';
+                document.getElementById('otp').value = '123456';
             });
         });
     </script>

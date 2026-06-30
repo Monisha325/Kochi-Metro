@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal Data Converter</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+    <script src="https://unpkg.com/papaparse@5.4.1/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <style>
+        :root {
+            --primary: #2E86AB;
+            --primary-dark: #1a5a7a;
+            --secondary: #A23B72;
+            --accent: #F18F01;
+            --light: #f8f9fa;
+            --dark: #2B2D42;
+            --success: #28a745;
+            --warning: #ffc107;
+            --danger: #dc3545;
+            --gray: #6c757d;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .app-container {
+            max-width: 1000px;
+            width: 100%;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .app-header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .app-header h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+        }
+
+        .app-header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .app-content {
+            padding: 30px;
+        }
+
+        .upload-section {
+            margin-bottom: 30px;
+        }
+
+        .drop-zone {
+            border: 3px dashed #ddd;
+            border-radius: 12px;
+            padding: 60px 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+            background: var(--light);
+            cursor: pointer;
+        }
+
+        .drop-zone.drag-over {
+            border-color: var(--primary);
+            background: rgba(46, 134, 171, 0.05);
+        }
+
+        .drop-zone.loading {
+            opacity: 0.7;
+            pointer-events: none;
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+        }
+
+        .file-input-label {
+            display: inline-block;
+            background: var(--primary);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin: 10px 0;
+        }
+
+        .file-input-label:hover {
+            background: var(--primary-dark);
+        }
+
+        .file-input-label input {
+            display: none;
+        }
+
+        .file-types {
+            color: var(--gray);
+            font-size: 0.9rem;
+            margin: 5px 0;
+        }
+
+        .selected-files {
+            margin-top: 20px;
+        }
+
+        .file-list {
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #eee;
+            border-radius: 8px;
+            padding: 10px;
+            margin: 10px 0;
+        }
+
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .file-item:last-child {
+            border-bottom: none;
+        }
+
+        .file-name {
+            flex: 1;
+            font-weight: 500;
+        }
+
+        .file-size {
+            color: var(--gray);
+            margin: 0 15px;
+            font-size: 0.9rem;
+        }
+
+        .remove-btn {
+            background: var(--danger);
+            color: white;
+            border: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* DATA FINGERPRINT SECTION */
+        .fingerprint-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            border-left: 4px solid var(--accent);
+            display: none;
+        }
+
+        .fingerprint-title {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            color: var(--dark);
+        }
+
+        .fingerprint-icon {
+            font-size: 1.5rem;
+            margin-right: 10px;
+        }
+
+        .fingerprint-grid {
+            display: grid;
+            gap: 15px;
+        }
+
+        .fingerprint-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+        }
+
+        .file-fingerprint-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .file-fingerprint-name {
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .file-fingerprint-hash {
+            font-family: monospace;
+            font-size: 0.85rem;
+            color: var(--gray);
+            background: #f8f9fa;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .fingerprint-metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        .metric {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .metric-label {
+            font-size: 0.8rem;
+            color: var(--gray);
+            margin-bottom: 2px;
+        }
+
+        .metric-value {
+            font-weight: bold;
+            color: var(--dark);
+            font-size: 0.9rem;
+        }
+
+        /* NEW: Column-based fingerprint table */
+        .fingerprint-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 0.9rem;
+        }
+
+        .fingerprint-table th {
+            background-color: var(--primary);
+            color: white;
+            padding: 10px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        .fingerprint-table td {
+            padding: 10px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .fingerprint-table tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+
+        .fingerprint-table tr:hover {
+            background-color: #e9ecef;
+        }
+
+        .convert-btn {
+            background: var(--success);
+            color: white;
+            border: none;
+            padding: 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: background 0.3s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .convert-btn:hover {
+            background: #40c057;
+        }
+
+        .convert-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .convert-icon {
+            font-size: 2rem;
+        }
+
+        .status-message {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .status-success {
+            background: #d3f9d8;
+            color: #2b8a3e;
+            border: 1px solid #b2f2bb;
+        }
+
+        .status-error {
+            background: #ffe3e3;
+            color: #c92a2a;
+            border: 1px solid #ffc9c9;
+        }
+
+        .status-info {
+            background: #d0ebff;
+            color: #1864ab;
+            border: 1px solid #a5d8ff;
+        }
+
+        .progress-container {
+            width: 100%;
+            background: #e9ecef;
+            border-radius: 10px;
+            margin: 10px 0;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: var(--primary);
+            border-radius: 10px;
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+
+        .download-actions {
+            text-align: center;
+            padding: 30px;
+            background: var(--light);
+            border-radius: 8px;
+            margin-top: 30px;
+            display: none;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-secondary {
+            background: var(--secondary);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #8a2a5a;
+        }
+
+        @media (max-width: 768px) {
+            .app-content {
+                padding: 20px;
+            }
+
+            .drop-zone {
+                padding: 40px 15px;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+            }
+
+            .fingerprint-metrics {
+                grid-template-columns: 1fr;
+            }
+
+            .fingerprint-table {
+                font-size: 0.8rem;
+            }
+
+            .fingerprint-table th,
+            .fingerprint-table td {
+                padding: 8px 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <h1>Universal Data Converter</h1>
+            <p>Convert PDF, CSV, Excel, and TXT files to JSON format</p>
+        </header>
+
+        <div class="app-content">
+            <div class="upload-section">
+                <div class="drop-zone" id="dropZone">
+                    <div class="drop-zone-content">
+                        <div class="upload-icon">📁</div>
+                        <h3>Drop your files here</h3>
+                        <p>or</p>
+                        <label class="file-input-label">
+                            <input type="file" id="fileInput" multiple 
+                                   accept=".csv,.xlsx,.xls,.pdf,.txt">
+                            Browse Files
+                        </label>
+                        <p class="file-types">Supported formats: CSV, XLSX, PDF, TXT</p>
+                    </div>
+                </div>
+
+                <div class="selected-files" id="selectedFiles" style="display: none;">
+                    <h4>Selected Files (<span id="fileCount">0</span>)</h4>
+                    <div class="file-list" id="fileList"></div>
+                </div>
+            </div>
+
+            <!-- DATA FINGERPRINT SECTION -->
+            <div class="fingerprint-section" id="fingerprintSection">
+                <div class="fingerprint-title">
+                    <span class="fingerprint-icon">🔍</span>
+                    <h3>Data Fingerprint</h3>
+                </div>
+                <div id="fingerprintTableContainer">
+                    <!-- Fingerprint table will be dynamically added here -->
+                </div>
+            </div>
+
+            <div id="statusArea"></div>
+
+            <button class="convert-btn" id="convertJsonBtn" onclick="convertToJSON()" disabled>
+                <span class="convert-icon">🔤</span>
+                Convert to JSON
+            </button>
+<div class="center-button-container" style="margin-top: 20px; text-align: center;">
+    <button class="launch-button" id="launchPlannerButton" style="
+        background: linear-gradient(135deg, #0066cc 0%, #3399ff 100%);
+        color: white;
+        border: none;
+        padding: 2rem 4rem;
+        font-size: 1.8rem;
+        font-weight: bold;
+        border-radius: 12px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 6px 20px rgba(0, 102, 204, 0.4);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 1rem;
+        min-width: 350px;
+    ">
+        <i class="fas fa-image"></i> Text Image Extraction
+    </button>
+</div>
+            <div class="download-actions" id="downloadSection">
+                <h3>Download Integrated Dataset</h3>
+                <div class="button-group">
+                    <button class="btn btn-primary" onclick="downloadFile()">Download JSON</button>
+                    <button class="btn btn-secondary" onclick="goToOptimization()">Go to Optimization</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Function to send JSON to backend server
+        async function sendToServer(jsonString) {
+            try {
+                showStatus('Sending data to backend server...', 'info');
+                
+                const response = await fetch("http://14.139.221.29:3009/upload-json", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Accept": "application/json"
+                    },
+                    body: jsonString
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Server responded with status: ${response.status}`);
+                }
+
+                const result = await response.json();
+                showStatus(`Data successfully sent to backend! Response: ${result.message || 'Success'}`, 'success');
+                return result;
+            } catch (error) {
+                console.error('Error sending data to server:', error);
+                showError(`Failed to send data to server: ${error.message}`);
+                throw error;
+            }
+        }
+
+        launchPlannerButton.addEventListener('click', function() {
+            window.location.href = 'image.html';
+        });
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+        
+        // Global variables
+        let selectedFiles = [];
+        let combinedData = [];
+        let convertedData = '';
+        let fileFingerprints = {};
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeEventListeners();
+        });
+
+        function initializeEventListeners() {
+            const dropZone = document.getElementById('dropZone');
+            const fileInput = document.getElementById('fileInput');
+
+            dropZone.addEventListener('dragover', handleDragOver);
+            dropZone.addEventListener('dragleave', handleDragLeave);
+            dropZone.addEventListener('drop', handleDrop);
+            fileInput.addEventListener('change', handleFileSelect);
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            document.getElementById('dropZone').classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            e.preventDefault();
+            document.getElementById('dropZone').classList.remove('drag-over');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            document.getElementById('dropZone').classList.remove('drag-over');
+            const files = Array.from(e.dataTransfer.files);
+            handleFiles(files);
+        }
+
+        function handleFileSelect(e) {
+            const files = Array.from(e.target.files);
+            handleFiles(files);
+        }
+
+        function handleFiles(files) {
+            const validFiles = files.filter(file => {
+                const validExtensions = ['.csv', '.xlsx', '.xls', '.pdf', '.txt'];
+                const fileExtension = '.' + file.name.split('.').pop().toLowerCase();
+                
+                if (!validExtensions.includes(fileExtension)) {
+                    showError(`Invalid file type: ${file.name}. Please upload CSV, XLSX, PDF, or TXT files.`);
+                    return false;
+                }
+                
+                return true;
+            });
+
+            selectedFiles = [...selectedFiles, ...validFiles];
+            updateFileList();
+            enableConvertButton();
+            
+            // Generate fingerprints for new files
+            validFiles.forEach(file => generateFileFingerprint(file));
+        }
+
+        async function generateFileFingerprint(file) {
+            const fileExtension = file.name.split('.').pop().toLowerCase();
+            
+            // Generate file hash and initial metrics
+            const hash = await generateFileHash(file);
+            
+            // Extract metrics based on file type
+            let metrics = {
+                'File Type': fileExtension.toUpperCase(),
+                'File Size': formatFileSize(file.size),
+                'Records': 'Processing...'
+            };
+
+            // Add file-specific metrics
+            if (fileExtension === 'pdf') {
+                metrics['Pages'] = 'Processing...';
+            }
+
+            fileFingerprints[file.name] = {
+                hash: hash,
+                metrics: metrics,
+                file: file
+            };
+
+            updateFingerprintDisplay();
+
+            // Now process the file content to get detailed metrics
+            await processFileForDetailedMetrics(file);
+        }
+
+        async function generateFileHash(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    const fileContent = e.target.result;
+                    const hash = CryptoJS.SHA256(fileContent + file.name + file.size).toString(CryptoJS.enc.Hex).substring(0, 12).toUpperCase();
+                    resolve(hash);
+                };
+                
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        async function processFileForDetailedMetrics(file) {
+            const fileExtension = file.name.split('.').pop().toLowerCase();
+            
+            try {
+                if (fileExtension === 'csv') {
+                    await processCSVMetrics(file);
+                }
+                else if (['xlsx', 'xls'].includes(fileExtension)) {
+                    await processExcelMetrics(file);
+                }
+                else if (fileExtension === 'txt') {
+                    await processTXTMetrics(file);
+                }
+                else if (fileExtension === 'pdf') {
+                    await processPDFMetrics(file);
+                }
+            } catch (error) {
+                console.error('Error processing file metrics:', error);
+                if (fileFingerprints[file.name]) {
+                    fileFingerprints[file.name].metrics['Records'] = 'Error';
+                    if (fileExtension === 'pdf') {
+                        fileFingerprints[file.name].metrics['Pages'] = 'Error';
+                    }
+                    updateFingerprintDisplay();
+                }
+            }
+        }
+
+        async function processCSVMetrics(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    const fileContent = e.target.result;
+                    const lines = fileContent.split('\n').filter(line => line.trim().length > 0);
+                    
+                    if (fileFingerprints[file.name]) {
+                        fileFingerprints[file.name].metrics['Records'] = Math.max(0, lines.length - 1);
+                        fileFingerprints[file.name].metrics['Columns'] = lines[0] ? lines[0].split(',').length : 0;
+                        updateFingerprintDisplay();
+                    }
+                    resolve();
+                };
+                
+                reader.readAsText(file);
+            });
+        }
+
+        async function processExcelMetrics(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    try {
+                        const workbook = XLSX.read(e.target.result, { type: 'array' });
+                        let totalRows = 0;
+                        workbook.SheetNames.forEach(sheetName => {
+                            const worksheet = workbook.Sheets[sheetName];
+                            const jsonData = XLSX.utils.sheet_to_json(worksheet);
+                            totalRows += jsonData.length;
+                        });
+                        
+                        if (fileFingerprints[file.name]) {
+                            fileFingerprints[file.name].metrics['Records'] = totalRows;
+                            fileFingerprints[file.name].metrics['Sheets'] = workbook.SheetNames.length;
+                            updateFingerprintDisplay();
+                        }
+                        resolve();
+                    } catch (e) {
+                        if (fileFingerprints[file.name]) {
+                            fileFingerprints[file.name].metrics['Records'] = 'Unknown';
+                            updateFingerprintDisplay();
+                        }
+                        resolve();
+                    }
+                };
+                
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        async function processTXTMetrics(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    const fileContent = e.target.result;
+                    const lines = fileContent.split('\n').filter(line => line.trim().length > 0);
+                    
+                    if (fileFingerprints[file.name]) {
+                        fileFingerprints[file.name].metrics['Records'] = lines.length;
+                        fileFingerprints[file.name].metrics['Words'] = fileContent.split(/\s+/).length;
+                        
+                        // Look for common patterns
+                        const mileageMatch = fileContent.match(/\b\d+\s*km\b/i);
+                        if (mileageMatch) fileFingerprints[file.name].metrics['Mileage Found'] = 'Yes';
+                        
+                        const dateMatch = fileContent.match(/\b\d{4}-\d{2}-\d{2}\b/);
+                        if (dateMatch) fileFingerprints[file.name].metrics['Dates Found'] = 'Yes';
+                        
+                        updateFingerprintDisplay();
+                    }
+                    resolve();
+                };
+                
+                reader.readAsText(file);
+            });
+        }
+
+        async function processPDFMetrics(file) {
+            try {
+                // Extract page count and text from PDF
+                const { totalPages, extractedText } = await extractTextFromPDF(file);
+                
+                // Update page count immediately
+                if (fileFingerprints[file.name]) {
+                    fileFingerprints[file.name].metrics['Pages'] = totalPages;
+                    updateFingerprintDisplay();
+                }
+                
+                // Process the extracted text to get record count
+                const tableData = parseTableData(extractedText);
+                
+                if (fileFingerprints[file.name]) {
+                    fileFingerprints[file.name].metrics['Records'] = tableData.rows.length;
+                    updateFingerprintDisplay();
+                }
+            } catch (error) {
+                console.error('Error processing PDF metrics:', error);
+                if (fileFingerprints[file.name]) {
+                    fileFingerprints[file.name].metrics['Records'] = 'Error';
+                    fileFingerprints[file.name].metrics['Pages'] = 'Error';
+                    updateFingerprintDisplay();
+                }
+            }
+        }
+
+        // PDF text extraction function - returns both text and page count
+        async function extractTextFromPDF(file) {
+            return new Promise(async (resolve, reject) => {
+                try {
+                    const arrayBuffer = await file.arrayBuffer();
+                    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+
+                    let fullText = '';
+                    const totalPages = pdf.numPages;
+
+                    for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+                        const page = await pdf.getPage(pageNum);
+                        const textContent = await page.getTextContent();
+                        
+                        const pageItems = textContent.items.map(item => {
+                            return {
+                                text: item.str,
+                                x: Math.round(item.transform[4]),
+                                y: Math.round(item.transform[5]),
+                                width: item.width || 0,
+                                height: item.height || 0
+                            };
+                        });
+                        
+                        const lines = {};
+                        pageItems.forEach(item => {
+                            const yKey = Math.round(item.y / 3) * 3;
+                            if (!lines[yKey]) {
+                                lines[yKey] = [];
+                            }
+                            lines[yKey].push(item);
+                        });
+                        
+                        const sortedLines = Object.keys(lines).sort((a, b) => b - a);
+                        
+                        sortedLines.forEach(yKey => {
+                            const lineItems = lines[yKey];
+                            lineItems.sort((a, b) => a.x - b.x);
+                            
+                            let lineText = '';
+                            let lastX = -Infinity;
+                            
+                            lineItems.forEach(item => {
+                                const gap = item.x - lastX;
+                                if (gap > 25 && lastX > -Infinity) {
+                                    lineText += '\t';
+                                } else if (lastX > -Infinity) {
+                                    lineText += ' ';
+                                }
+                                lineText += item.text;
+                                lastX = item.x + (item.width * 6);
+                            });
+                            
+                            fullText += lineText.trim() + '\n';
+                        });
+                    }
+
+                    resolve({
+                        totalPages: totalPages,
+                        extractedText: fullText
+                    });
+                } catch (error) {
+                    reject(error);
+                }
+            });
+        }
+
+        function updateFingerprintDisplay() {
+            const fingerprintTableContainer = document.getElementById('fingerprintTableContainer');
+            const fingerprintSection = document.getElementById('fingerprintSection');
+            
+            fingerprintTableContainer.innerHTML = '';
+            
+            if (Object.keys(fileFingerprints).length === 0) {
+                fingerprintSection.style.display = 'none';
+                return;
+            }
+            
+            fingerprintSection.style.display = 'block';
+            
+            // Collect all unique metric keys across all files
+            const allMetricKeys = new Set();
+            Object.values(fileFingerprints).forEach(fingerprint => {
+                Object.keys(fingerprint.metrics).forEach(key => {
+                    allMetricKeys.add(key);
+                });
+            });
+            
+            // Create table header
+            let tableHTML = `
+                <table class="fingerprint-table">
+                    <thead>
+                        <tr>
+                            <th>File Name</th>
+            `;
+            
+            // Add metric columns
+            allMetricKeys.forEach(key => {
+                tableHTML += `<th>${key}</th>`;
+            });
+            
+            tableHTML += `
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            
+            // Add rows for each file
+            Object.entries(fileFingerprints).forEach(([fileName, fingerprint]) => {
+                tableHTML += `<tr>`;
+                tableHTML += `<td class="file-fingerprint-name">${fileName}</td>`;
+                
+                // Add metric values for each column
+                allMetricKeys.forEach(key => {
+                    const value = fingerprint.metrics[key] !== undefined ? fingerprint.metrics[key] : '-';
+                    tableHTML += `<td>${value}</td>`;
+                });
+                
+                tableHTML += `</tr>`;
+            });
+            
+            tableHTML += `
+                    </tbody>
+                </table>
+            `;
+            
+            fingerprintTableContainer.innerHTML = tableHTML;
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+        }
+
+        function updateFileList() {
+            const fileList = document.getElementById('fileList');
+            const fileCount = document.getElementById('fileCount');
+            const selectedFilesSection = document.getElementById('selectedFiles');
+
+            fileList.innerHTML = '';
+            fileCount.textContent = selectedFiles.length;
+
+            selectedFiles.forEach((file, index) => {
+                const fileItem = document.createElement('div');
+                fileItem.className = 'file-item';
+                
+                const fileSizeKB = (file.size / 1024).toFixed(1);
+                const fileSizeMB = (file.size / (1024 * 1024)).toFixed(2);
+                
+                const displaySize = file.size < 1024 * 1024 ? 
+                    `${fileSizeKB} KB` : `${fileSizeMB} MB`;
+                
+                fileItem.innerHTML = `
+                    <span class="file-name">${file.name}</span>
+                    <span class="file-size">${displaySize}</span>
+                    <button class="remove-btn" onclick="removeFile(${index})">×</button>
+                `;
+                fileList.appendChild(fileItem);
+            });
+
+            selectedFilesSection.style.display = selectedFiles.length > 0 ? 'block' : 'none';
+        }
+
+        function removeFile(index) {
+            const removedFile = selectedFiles[index];
+            delete fileFingerprints[removedFile.name];
+            selectedFiles.splice(index, 1);
+            updateFileList();
+            updateFingerprintDisplay();
+            
+            // Reset the file input to allow re-uploading the same file
+            document.getElementById('fileInput').value = '';
+            
+            if (selectedFiles.length === 0) {
+                disableConvertButton();
+            }
+        }
+
+        function enableConvertButton() {
+            document.getElementById('convertJsonBtn').disabled = false;
+        }
+
+        function disableConvertButton() {
+            document.getElementById('convertJsonBtn').disabled = true;
+        }
+
+        async function convertToJSON() {
+            if (selectedFiles.length === 0) return;
+
+            try {
+                showStatus('Processing files...', 'info');
+                document.getElementById('dropZone').classList.add('loading');
+                disableConvertButton();
+
+                combinedData = [];
+                let processedCount = 0;
+                
+                for (const file of selectedFiles) {
+                    const fileData = await processFile(file);
+                    combinedData = [...combinedData, ...fileData];
+                    processedCount++;
+                    updateProgress(processedCount, selectedFiles.length);
+                }
+
+                // Convert to JSON
+                convertedData = createExcelFriendlyJSON(combinedData);
+                
+                // Send to backend server
+                try {
+                    await sendToServer(convertedData);
+                    showStatus(`Successfully processed ${selectedFiles.length} files, integrated ${combinedData.length} records, and sent to backend.`, 'success');
+                } catch (backendError) {
+                    // Even if backend fails, show success for conversion and allow download
+                    showStatus(`Successfully processed ${selectedFiles.length} files and integrated ${combinedData.length} records. (Backend upload failed but local conversion succeeded)`, 'warning');
+                }
+                
+                document.getElementById('downloadSection').style.display = 'block';
+
+            } catch (error) {
+                showError('Error converting files: ' + error.message);
+            } finally {
+                document.getElementById('dropZone').classList.remove('loading');
+                enableConvertButton();
+            }
+        }
+
+        function updateProgress(current, total) {
+            const progress = (current / total) * 100;
+            let progressBar = document.getElementById('progressBar');
+            
+            if (!progressBar) {
+                const statusArea = document.getElementById('statusArea');
+                statusArea.innerHTML += `
+                    <div class="progress-container">
+                        <div class="progress-bar" id="progressBar" style="width: ${progress}%"></div>
+                    </div>
+                `;
+            } else {
+                progressBar.style.width = `${progress}%`;
+            }
+        }
+
+        async function processFile(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                const fileExtension = file.name.split('.').pop().toLowerCase();
+                const fileName = file.name;
+                
+                reader.onload = async function(e) {
+                    try {
+                        let fileData = [];
+                        
+                        switch (fileExtension) {
+                            case 'csv':
+                                fileData = parseCSVData(e.target.result, fileName);
+                                break;
+                            case 'xlsx':
+                            case 'xls':
+                                fileData = parseExcelData(e.target.result, fileName);
+                                break;
+                            case 'pdf':
+                                fileData = await parsePDFData(file);
+                                break;
+                            case 'txt':
+                                fileData = parseTXTData(e.target.result, fileName);
+                                break;
+                        }
+                        
+                        resolve(fileData);
+                    } catch (error) {
+                        reject(error);
+                    }
+                };
+                
+                reader.onerror = () => reject(new Error('Failed to read file'));
+                
+                if (['csv', 'txt'].includes(fileExtension)) {
+                    reader.readAsText(file);
+                } else if (fileExtension === 'pdf') {
+                    reader.readAsArrayBuffer(file);
+                } else {
+                    reader.readAsArrayBuffer(file);
+                }
+            });
+        }
+
+        function parseCSVData(data, filename) {
+            try {
+                const results = Papa.parse(data, {
+                    header: true,
+                    skipEmptyLines: true,
+                    dynamicTyping: true
+                });
+                
+                if (results.errors.length > 0) {
+                    console.warn('CSV parsing warnings:', results.errors);
+                }
+                
+                return results.data.map(row => {
+                    return {
+                        ...row,
+                        _source_file: filename,
+                        _source_type: 'CSV'
+                    };
+                });
+            } catch (error) {
+                console.error('Error parsing CSV:', error);
+                return [];
+            }
+        }
+
+        function parseExcelData(data, filename) {
+            try {
+                const workbook = XLSX.read(data, { type: 'array' });
+                const fileData = [];
+                
+                workbook.SheetNames.forEach(sheetName => {
+                    const worksheet = workbook.Sheets[sheetName];
+                    const jsonData = XLSX.utils.sheet_to_json(worksheet);
+                    
+                    jsonData.forEach(row => {
+                        fileData.push({
+                            ...row,
+                            _source_file: filename,
+                            _source_type: 'Excel',
+                            _sheet_name: sheetName
+                        });
+                    });
+                });
+                
+                return fileData;
+            } catch (error) {
+                console.error('Error parsing Excel:', error);
+                return [];
+            }
+        }
+
+        async function parsePDFData(file) {
+            try {
+                const { extractedText } = await extractTextFromPDF(file);
+                const tableData = parseTableData(extractedText);
+                
+                return tableData.rows.map(row => {
+                    const rowObj = {};
+                    tableData.headers.forEach((header, index) => {
+                        rowObj[header] = row[index] || '';
+                    });
+                    
+                    rowObj._source_file = file.name;
+                    rowObj._source_type = 'PDF';
+                    
+                    return rowObj;
+                });
+            } catch (error) {
+                console.error('Error parsing PDF:', error);
+                return [];
+            }
+        }
+
+        function parseTXTData(data, filename) {
+            try {
+                const lines = data.split('\n').filter(line => line.trim());
+                const records = [];
+                
+                lines.forEach(line => {
+                    if (line.trim()) {
+                        const record = parseTextLine(line, filename);
+                        if (record) {
+                            records.push(record);
+                        }
+                    }
+                });
+                
+                return records;
+            } catch (error) {
+                console.error('Error parsing TXT:', error);
+                return [];
+            }
+        }
+
+        function parseTextLine(line, filename) {
+            const record = {};
+            
+            const parts = line.split(/\t|,|\|/);
+            
+            parts.forEach((part, index) => {
+                record[`Column_${index + 1}`] = part.trim();
+            });
+            
+            record._source_file = filename;
+            record._source_type = 'Text';
+            
+            return record;
+        }
+
+        function parseTableData(text) {
+            const lines = text.split('\n').filter(line => line.trim().length > 0);
+            if (lines.length === 0) return { headers: [], rows: [] };
+            
+            const allRows = [];
+            let maxColumns = 0;
+            
+            lines.forEach(line => {
+                const rowData = line.split(/\t|\s{3,}/)
+                    .map(cell => cell.trim())
+                    .filter(cell => cell.length > 0);
+                
+                if (rowData.length > 0) {
+                    allRows.push(rowData);
+                    maxColumns = Math.max(maxColumns, rowData.length);
+                }
+            });
+            
+            let headers = [];
+            let dataRows = allRows;
+            
+            if (allRows.length > 1) {
+                const potentialHeaderRow = allRows[0];
+                const hasHeaderLikeContent = potentialHeaderRow.some(cell => 
+                    cell && cell.length > 0 && !cell.match(/^[A-Z0-9_]+$/) && cell.length < 50
+                );
+                
+                if (hasHeaderLikeContent && potentialHeaderRow.length > 1) {
+                    headers = potentialHeaderRow;
+                    dataRows = allRows.slice(1);
+                } else {
+                    headers = Array.from({length: maxColumns}, (_, i) => {
+                        const sampleData = allRows.slice(0, 5).map(row => row[i]).filter(Boolean);
+                        const commonPrefix = sampleData.length > 0 ? sampleData[0].substring(0, 10) : '';
+                        return `Column_${i + 1}_${commonPrefix || 'Data'}`;
+                    });
+                }
+            } else {
+                headers = Array.from({length: maxColumns}, (_, i) => `Column_${i + 1}`);
+            }
+            
+            const normalizedRows = dataRows.map(row => {
+                const normalized = [...row];
+                while (normalized.length < maxColumns) {
+                    normalized.push('');
+                }
+                return normalized.map(cell => cell || ' ');
+            }).filter(row => row.some(cell => cell && cell.trim().length > 0));
+            
+            return {
+                headers: headers,
+                rows: normalizedRows
+            };
+        }
+
+        function createExcelFriendlyJSON(data) {
+            const structuredData = {
+                source_files: [...new Set(data.map(item => item._source_file))],
+                conversion_date: new Date().toISOString(),
+                total_records: data.length,
+                data_fingerprints: fileFingerprints,
+                data: data
+            };
+
+            return JSON.stringify(structuredData, null, 2);
+        }
+
+        function downloadFile() {
+            if (!convertedData) return;
+
+            const blob = new Blob([convertedData], { type: 'application/json;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            
+            const timestamp = new Date().toISOString().split('T')[0];
+            
+            a.href = url;
+            a.download = `integrated-data_${timestamp}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showStatus('JSON file downloaded successfully!', 'success');
+        }
+
+        function goToOptimization() {
+    // Check if there's data to optimize
+    if (selectedFiles.length === 0 && combinedData.length === 0) {
+        showError('No data available for optimization. Please upload and convert files first.');
+        return;
+    }
+    
+    // Save data to localStorage for dashboard access
+    localStorage.setItem('optimizationData', JSON.stringify({
+        files: selectedFiles.map(f => ({name: f.name, size: f.size})),
+        data: combinedData,
+        timestamp: new Date().toISOString()
+    }));
+    
+    // Show brief message and redirect
+    showStatus(`Redirecting to Optimization Dashboard with ${combinedData.length} records...`, 'success');
+    
+    // Redirect after 1 second
+    setTimeout(() => {
+        window.location.href = 'dashboard.html';
+    }, 1000);
+}
+
+        function showStatus(message, type = 'info') {
+            const statusArea = document.getElementById('statusArea');
+            const alertClass = type === 'error' ? 'status-error' : 
+                             type === 'success' ? 'status-success' : 
+                             type === 'warning' ? 'status-warning' : 'status-info';
+            
+            statusArea.innerHTML = `
+                <div class="status-message ${alertClass}" style="display: block;">
+                    ${message}
+                </div>
+            `;
+        }
+
+        function showError(message) {
+            showStatus(message, 'error');
+        }
+    </script>
+</body>
+</html>

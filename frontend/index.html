@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>KMRL - Kochi Metro Rail Limited</title>
+    <link rel="stylesheet" href="styles.css">
+
+    <style>
+        /* Language dropdown styling */
+        .language-dropdown select {
+            padding: 6px 10px;
+            font-size: 14px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            cursor: pointer;
+            margin-right: 15px;
+        }
+
+        /* Additional styles for login functionality */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 400px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal-button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            margin: 0 5px;
+        }
+    </style>
+</head>
+
+<body>
+    <header class="top-header">
+        <div class="header-left">
+            <img src="logo.jpg" alt="Kochi Metro Logo" class="header-logo">
+            <div class="text-group">
+                <h1 class="metro-name" data-text="title_kmpas">KMPAS</h1>
+                <p class="planner-name" data-text="subtitle_planner">Kochi Metro Planning and Scheduling</p>
+            </div>
+        </div>
+
+        <div class="header-right">
+            <span id="userGreeting" data-text="greeting">Welcome to Kochi Metro</span>
+
+            <!-- LANGUAGE DROPDOWN -->
+            <div class="language-dropdown">
+                <select id="languageSelect">
+                    <option value="en">English</option>
+                    <option value="ml">Malayalam</option>
+                </select>
+            </div>
+
+            <a href="login.html" id="loginLink" data-text="login">Employee Login</a>
+        </div>
+    </header>
+
+    <div class="top-nav">
+        <a href="#" data-text="nav_about">About</a>
+        <a href="#map-section" data-text="nav_map">Metro Map</a>
+        <a href="#" data-text="nav_tech">Technology</a>
+        <a href="#" data-text="nav_stations">Stations</a>
+        <a href="#" data-text="nav_contact">Contact</a>
+    </div>
+
+    <div class="main-content">
+        <div class="main-title" data-text="main_title">
+            INDIA'S 8TH LARGEST INTER MODAL METRO SYSTEM
+        </div>
+    </div>
+
+    <div class="image-container">
+        <img src="sih image 1.png" alt="Kochi Metro Illustration">
+    </div>
+
+    <div class="main-content">
+        <div class="description">
+            <p data-text="description_text">
+                The Kochi Metro Rail Limited is leveraging artificial intelligence to revolutionize its operations. By using an AI-driven system, the metro aims to optimize train induction planning and scheduling, ensuring maximum efficiency and seamless passenger flow.
+            </p>
+        </div>
+    </div>
+
+    <div class="map-container" id="map-section">
+        <h2 data-text="map_title">Kochi Metro Stations on Google Maps</h2>
+        <p data-text="map_subtitle">Explore the locations of the Kochi Metro stations on the interactive map below.</p>
+
+        <!-- RESTORED GOOGLE MAP (works correctly now) -->
+        <iframe 
+            src="https://www.google.com/maps/embed?pb=!1m16!1m12!1m3!1d125722.34749713252!2d76.23348627484135!3d10.031430884019128!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!2m1!1skochi%20metro%20stations!5e0!3m2!1sen!2sin!4v1758543657520!5m2!1sen!2sin"
+            width="100%" 
+            height="550" 
+            style="border:0;" 
+            allowfullscreen="" 
+            loading="lazy" 
+            referrerpolicy="no-referrer-when-downgrade">
+        </iframe>
+    </div>
+
+    <div class="stages-intro">
+        <h2 data-text="workflow_title">The AI Induction Planner Workflow</h2>
+        <p data-text="workflow_desc">Our AI system follows a methodical four-stage process to ensure the most efficient and reliable train scheduling.</p>
+    </div>
+
+    <div class="stages-container">
+        <div class="stage-item">
+            <h3 data-text="stage1_title">Stage 1 - Data Ingestion</h3>
+            <p data-text="stage1_desc">The system collects vast amounts of real-time data from sensors, logs, and network activity.</p>
+        </div>
+
+        <div class="stage-item">
+            <h3 data-text="stage2_title">Stage 2 - Optimization</h3>
+            <p data-text="stage2_desc">An AI engine processes this data to generate the most efficient train schedule.</p>
+        </div>
+
+        <div class="stage-item">
+            <h3 data-text="stage3_title">Stage 3 - Scheduling</h3>
+            <p data-text="stage3_desc">The optimized plan is deployed into the operational control system.</p>
+        </div>
+
+        <div class="stage-item">
+            <h3 data-text="stage4_title">Stage 4 - ML Model Learning</h3>
+            <p data-text="stage4_desc">The system continuously learns from historical data and improves accuracy.</p>
+        </div>
+    </div>
+
+    <div class="stations-container">
+        <h2 data-text="stations_title">Operational Stations</h2>
+        <p data-text="stations_desc">The Blue Line currently serves 24 stations from Aluva to Thrippunithura Terminal.</p>
+
+        <!-- YOUR STATIONS LIST (UNCHANGED) -->
+        <div class="stations-grid">
+            <div class="station-item"><span>1</span> Aluva</div>
+            <div class="station-item"><span>2</span> Pulinchodu</div>
+            <div class="station-item"><span>3</span> Companypady</div>
+            <div class="station-item"><span>4</span> Ambattukavu</div>
+            <div class="station-item"><span>5</span> Muttom</div>
+            <div class="station-item"><span>6</span> Kalamassery</div>
+            <div class="station-item"><span>7</span> Cochin University</div>
+            <div class="station-item"><span>8</span> Pathadipalam</div>
+            <div class="station-item"><span>9</span> Edapally</div>
+            <div class="station-item"><span>10</span> Changampuzha Park</div>
+            <div class="station-item"><span>11</span> Palarivattom</div>
+            <div class="station-item"><span>12</span> JLN Stadium</div>
+            <div class="station-item"><span>13</span> Kaloor</div>
+            <div class="station-item"><span>14</span> Town Hall</div>
+            <div class="station-item"><span>15</span> MG Road</div>
+            <div class="station-item"><span>16</span> Maharaja's College</div>
+            <div class="station-item"><span>17</span> Ernakulam South</div>
+            <div class="station-item"><span>18</span> Kadavanthra</div>
+            <div class="station-item"><span>19</span> Elamkulam</div>
+            <div class="station-item"><span>20</span> Vyttila</div>
+            <div class="station-item"><span>21</span> Thaikoodam</div>
+            <div class="station-item"><span>22</span> Vadakkekotta</div>
+            <div class="station-item"><span>23</span> SN Junction</div>
+            <div class="station-item"><span>24</span> Thrippunithura Terminal</div>
+        </div>
+    </div>
+
+
+<!-- LANGUAGE SCRIPT -->
+<script>
+    const translations = {
+        en: {
+            title_kmpas: "KMPAS",
+            subtitle_planner: "Kochi Metro Planning and Scheduling",
+            greeting: "Welcome to Kochi Metro",
+            login: "Employee Login",
+            nav_about: "About",
+            nav_map: "Metro Map",
+            nav_tech: "Technology",
+            nav_stations: "Stations",
+            nav_contact: "Contact",
+            main_title: "INDIA'S 8TH LARGEST INTER MODAL METRO SYSTEM",
+            description_text: "The Kochi Metro Rail Limited is leveraging artificial intelligence to revolutionize its operations.",
+            map_title: "Kochi Metro Stations on Google Maps",
+            map_subtitle: "Explore the locations of the Kochi Metro stations on the interactive map below.",
+            workflow_title: "The AI Induction Planner Workflow",
+            workflow_desc: "Our AI system follows a methodical four-stage process to ensure the most efficient and reliable train scheduling.",
+            stage1_title: "Stage 1 - Data Ingestion",
+            stage1_desc: "The system collects vast amounts of real-time data from sensors, logs, and network activity.",
+            stage2_title: "Stage 2 - Optimization",
+            stage2_desc: "An AI engine processes this data to generate the most efficient train schedule.",
+            stage3_title: "Stage 3 - Scheduling",
+            stage3_desc: "The optimized plan is deployed into the operational control system.",
+            stage4_title: "Stage 4 - ML Model Learning",
+            stage4_desc: "The system continuously learns from historical data and improves accuracy.",
+            stations_title: "Operational Stations",
+            stations_desc: "The Blue Line currently serves 24 stations from Aluva to Thrippunithura Terminal."
+        },
+
+        ml: {
+            title_kmpas: "കെഎംപിഎഎസ്",
+            subtitle_planner: "കൊച്ചി മെട്രോ പ്ലാനിംഗ് ആന്റ് ഷെഡ്യൂളിംഗ്",
+            greeting: "കൊച്ചി മെട്രോയിലേക്ക് സ്വാഗതം",
+            login: "എംപ്ലോയി ലോഗിൻ",
+            nav_about: "അഭിമുഖം",
+            nav_map: "മെട്രോ മാപ്പ്",
+            nav_tech: "സാങ്കേതികവിദ്യ",
+            nav_stations: "സ്റ്റേഷനുകൾ",
+            nav_contact: "സമ്പർക്കം",
+            main_title: "ഇന്ത്യയിലെ 8-ആമത്തെ വലിയ ഇന്റർ മോഡൽ മെട്രോ സംവിധാനം",
+            description_text: "കൊച്ചി മെട്രോ റെയിൽ പ്രവർത്തനങ്ങൾ ആർട്ടിഫിഷ്യൽ ഇന്റലിജൻസ് ഉപയോഗിച്ച് നവീകരിക്കുന്നു.",
+            map_title: "ഗൂഗിൾ മാപ്പിൽ കൊച്ചി മെട്രോ സ്റ്റേഷനുകൾ",
+            map_subtitle: "സ്റ്റേഷനുകളുടെ സ്ഥാനം താഴെയുള്ള മാപ്പിൽ കാണുക.",
+            workflow_title: "AI ഇൻഡക്ഷൻ പ്ലാനർ പ്രവൃത്തി പ്രവാഹം",
+            workflow_desc: "ഞങ്ങളുടെ AI സംവിധാനം ഏറെ കാര്യക്ഷമമായ നാലുഘട്ട സമീപനം പിന്തുടരുന്നു.",
+            stage1_title: "ഘട്ടം 1 - ഡാറ്റ ശേഖരണം",
+            stage1_desc: "സിസ്റ്റം സെൻസറുകളിൽനിന്നും നെറ്റ്‌വർക്ക് പ്രവർത്തനങ്ങളിൽനിന്നും റിയൽ-ടൈം ഡാറ്റ ശേഖരിക്കുന്നു.",
+            stage2_title: "ഘട്ടം 2 - ഒപ്റ്റിമൈസേഷൻ",
+            stage2_desc: "AI എൻജിൻ ഡാറ്റ പ്രോസസ്സ് ചെയ്ത് ഏറ്റവും കാര്യക്ഷമമായ ഷെഡ്യൂൾ സൃഷ്ടിക്കുന്നു.",
+            stage3_title: "ഘട്ടം 3 - ഷെഡ്യൂളിംഗ്",
+            stage3_desc: "ഷെഡ്യൂൾ ഒപ്റ്റിമൈസ്ചെയ്ത ശേഷം അത് നിയന്ത്രണ സിസ്റ്റത്തിലേക്ക് നൽകുന്നു.",
+            stage4_title: "ഘട്ടം 4 - മെഷീൻ ലേണിംഗ്",
+            stage4_desc: "സിസ്റ്റം ചരിത്രഡാറ്റയിൽനിന്നും ശീലങ്ങൾ പഠിച്ച് കൂടുതൽ മെച്ചപ്പെടുന്നു.",
+            stations_title: "ഓപ്പറേഷണൽ സ്റ്റേഷനുകൾ",
+            stations_desc: "ബ്ലൂ ലൈൻ ഇപ്പോൾ 24 സ്റ്റേഷനുകൾ പ്രവർത്തിക്കുന്നു."
+        }
+    };
+
+    function updateLanguage(lang) {
+        document.querySelectorAll("[data-text]").forEach(el => {
+            let key = el.getAttribute("data-text");
+            el.textContent = translations[lang][key];
+        });
+    }
+
+    document.getElementById("languageSelect").addEventListener("change", function () {
+        updateLanguage(this.value);
+    });
+</script>
+
+</body>
+</html>
